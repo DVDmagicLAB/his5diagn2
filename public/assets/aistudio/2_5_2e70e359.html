@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Діагностувальна робота № 2 — Історичний час і простір (5 клас НУШ)</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #0f766e;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb 60%, #0ea5e9);
+      color: #fff;
+      padding: 20px 16px;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.2);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .title-block p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      opacity: 0.92;
+    }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s, box-shadow 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-white { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .btn-white:hover { background: rgba(255,255,255,0.28); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .container {
+      max-width: 960px;
+      margin: 22px auto 48px;
+      padding: 0 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-l1 { background: #dbeafe; color: #1e40af; }
+    .badge-l2 { background: #ccfbf1; color: #115e59; }
+    .badge-l3 { background: #fef3c7; color: #92400e; }
+    .badge-l4 { background: #fce7f3; color: #9d174d; }
+
+    .info-box {
+      background: #eff6ff;
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      margin: 12px 0;
+    }
+    .warn-box {
+      background: #fffbeb;
+      border-left: 4px solid var(--warn);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      margin: 12px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .variant-card {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fff;
+      text-align: left;
+    }
+    .variant-card:hover { border-color: var(--primary); background: #f8fafc; }
+    .variant-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .form-group {
+      flex: 1 1 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label { font-weight: 600; font-size: 0.9rem; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.96rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+
+    .sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .timer-pill {
+      background: #eff6ff;
+      color: var(--primary-dark);
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+    }
+
+    .q-block {
+      padding: 14px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .q-block:last-child { border-bottom: none; }
+    .q-title {
+      font-weight: 600;
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 400;
+      background: #fff;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .opt-label:hover { background: #f8fafc; border-color: #94a3b8; }
+    .opt-label input { width: auto; margin: 0; accent-color: var(--primary); }
+
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .order-item select { width: 80px; flex-shrink: 0; }
+
+    .match-row {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 600px) {
+      .match-row { grid-template-columns: 1fr; }
+    }
+
+    .feedback {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .feedback.ok { background: #dcfce7; color: #166534; display: block; }
+    .feedback.err { background: #fee2e2; color: #991b1b; display: block; }
+    .feedback.info { background: #fef9c3; color: #854d0e; display: block; }
+
+    .score-banner {
+      background: linear-gradient(135deg, #0f766e, #16a34a);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 22px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .score-banner h2 { margin: 0 0 6px; font-size: 1.6rem; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .hidden { display: none !important; }
+
+    .key-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      margin-top: 10px;
+    }
+    .key-table th, .key-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .key-table th { background: #f1f5f9; }
+
+    @media print {
+      header, .sticky-bar, .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="title-block">
+      <h1>Діагностувальна робота № 2: Історичний час і простір</h1>
+      <p>5 клас НУШ · Розділ ІІ (підручник І. Щупака) · Опорний рік: 2026</p>
+    </div>
+    <div class="header-controls no-print">
+      <button class="btn btn-white" onclick="showView('start')">🏠 Головна</button>
+      <button class="btn btn-white" onclick="openTeacherModal()">🔑 Режим учителя (ключі)</button>
+    </div>
+  </div>
+</header>
+
+<!-- Смуга прогресу під час тестування -->
+<div id="testBar" class="sticky-bar hidden no-print">
+  <div>
+    <strong id="barStudentInfo">Учень</strong> · <span id="barVariantLabel" class="badge badge-l1">Варіант 1</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <span id="timerDisplay" class="timer-pill">⏱ 45:00</span>
+    <button class="btn btn-outline" onclick="toggleTimerPause()" id="pauseBtn">⏸ Пауза</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ЕКРАН 1: СТАРТОВИЙ -->
+  <section id="viewStart">
+    <div class="card">
+      <h2 style="margin-top:0;">Початок діагностувальної роботи № 2</h2>
+      <div class="info-box">
+        <strong>Пам’ятка для 5-класника:</strong> Робота містить 12 завдань чотирьох рівнів (максимум <strong>12 балів</strong>).
+        Опорний рік для задач — <strong>2026 рік</strong>. Пам’ятай: між 1 р. до н.е. та 1 р. н.е. <strong>немає нульового року</strong> (формула: рік до н.е. + рік н.е. − 1).
+        Століття записуй <strong>римськими цифрами</strong> (I, V, X, XII, XVI, XVII, XVIII).
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="studentName">Прізвище та ім’я учня / учениці:</label>
+          <input type="text" id="studentName" placeholder="Наприклад: Коваленко Софія" />
+        </div>
+        <div class="form-group">
+          <label for="studentClass">Клас:</label>
+          <input type="text" id="studentClass" value="5-А" />
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:6px; margin-top:18px;">Обери варіант роботи:</h3>
+      <div class="grid-3">
+        <button type="button" class="variant-card active" id="vCard1" onclick="selectVariant(1)">
+          <strong>Варіант 1</strong>
+          <p style="margin:4px 0 0; font-size:0.86rem; color:var(--muted);">Хрещення Русі (988), Рим (753 до н.е.), правила контурної карти, зміни довкілля.</p>
+        </button>
+        <button type="button" class="variant-card" id="vCard2" onclick="selectVariant(2)">
+          <strong>Варіант 2</strong>
+          <p style="margin:4px 0 0; font-size:0.86rem; color:var(--muted);">Назва «Україна» (1187), Олімпійські ігри (776 до н.е.), карта Боплана, «очі історії».</p>
+        </button>
+        <button type="button" class="variant-card" id="vCard3" onclick="selectVariant(3)">
+          <strong>Варіант 3</strong>
+          <p style="margin:4px 0 0; font-size:0.86rem; color:var(--muted);">Глухів (1152, 1708), Ольвія (647 до н.е.), Слобожанщина, традиції регіонів.</p>
+        </button>
+      </div>
+
+      <div style="margin-top:18px; display:flex; flex-wrap:wrap; gap:10px;">
+        <button class="btn btn-primary" onclick="startTest(false)">🚀 Розпочати обраний варіант</button>
+        <button class="btn btn-outline" onclick="startTest(true)">🎲 Випадковий варіант</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЕКРАН 2: ПРОХОДЖЕННЯ РОБОТИ -->
+  <section id="viewTest" class="hidden">
+    <div id="resultSummary" class="hidden"></div>
+    <form id="quizForm" onsubmit="event.preventDefault(); gradeQuiz();">
+      <div id="questionsMount"></div>
+      <div class="card no-print" id="submitBox" style="text-align:center;">
+        <button type="submit" class="btn btn-success" style="font-size:1.05rem; padding:12px 26px;">✅ Завершити та перевірити роботу</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ЕКРАН 3: РЕЖИМ УЧИТЕЛЯ (КЛЮЧІ ТА ДРУК) -->
+  <section id="viewTeacher" class="hidden">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <h2 style="margin:0;">Кабінет учителя: 3 варіанти та еталонні відповіді</h2>
+          <p style="margin:4px 0 0; color:var(--muted); font-size:0.9rem;">Опорний рік: 2026 · Критерії НУШ (ГР 1 — 8 б., ГР 2 — 2 б., ГР 3 — 2 б.)</p>
+        </div>
+        <div class="no-print" style="display:flex; gap:8px;">
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Роздрукувати / PDF</button>
+          <button class="btn btn-outline" onclick="showView('start')">⬅ Вийти</button>
+        </div>
+      </div>
+
+      <div class="tabs no-print" style="margin-top:14px;">
+        <button class="tab-btn active" id="tTab1" onclick="renderTeacherVariant(1)">Варіант 1 (ключ)</button>
+        <button class="tab-btn" id="tTab2" onclick="renderTeacherVariant(2)">Варіант 2 (ключ)</button>
+        <button class="tab-btn" id="tTab3" onclick="renderTeacherVariant(3)">Варіант 3 (ключ)</button>
+        <button class="tab-btn" id="tTabAll" onclick="renderTeacherVariant(0)">Усі 3 варіанти разом</button>
+      </div>
+
+      <div id="teacherMount"></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Модальне вікно входу для вчителя -->
+<div id="pinModal" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.55); display:flex; align-items:center; justify-content:center; z-index:50; padding:14px;">
+  <div class="card" style="max-width:380px; width:100%; margin:0;">
+    <h3 style="margin-top:0;">Вхід у режим учителя</h3>
+    <p style="font-size:0.9rem; color:var(--muted);">Введіть PIN-код учителя для перегляду еталонних відповідей (за замовчуванням: <strong>2026</strong>).</p>
+    <input type="number" id="teacherPinInput" placeholder="Введіть PIN..." />
+    <p id="pinError" style="color:var(--danger); font-size:0.86rem; display:none; margin:6px 0 0;">Неправильний PIN-код!</p>
+    <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-outline" onclick="closeTeacherModal()">Скасувати</button>
+      <button class="btn btn-primary" onclick="verifyTeacherPin()">Увійти</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const VARIANTS = {
+  1: {
+    id: 1,
+    name: "Варіант 1",
+    level1: [
+      { id: "q1", text: "1. Скільки років становить одне тисячоліття?", options: ["10 років", "100 років", "1000 років", "365 років"], correct: 2 },
+      { id: "q2", text: "2. Який календар є сучасним міжнародним і використовується сьогодні в Україні?", options: ["Юліанський", "Григоріанський", "Давньоєгипетський", "Місячний"], correct: 1 },
+      { id: "q3", text: "3. Як називається блок на історичній карті, де пояснено значення всіх умовних позначень і кольорів?", options: ["Масштаб", "Легенда карти", "Атлас", "Портолан"], correct: 1 },
+      { id: "q4", text: "4. Хто із картографів XVI ст. уперше назвав збірку карт «атласом»?", options: ["Геродот", "Гійом де Боплан", "Герард Меркатор", "Клавдій Птолемей"], correct: 2 },
+      { id: "q5", text: "5. Що з переліченого є сталим (природним, майже незмінним) об’єктом історичної карти?", options: ["Державний кордон", "Річка Дніпро", "Напрямок військового походу", "Межі історичної держави"], correct: 1 },
+      { id: "q6", text: "6. Який історико-етнографічний регіон України славиться Карпатськими горами, трембітами та вівчарством?", options: ["Полісся", "Слобожанщина", "Гуцульщина (Карпати)", "Таврія"], correct: 2 }
+    ],
+    q7: {
+      prompt: "7. Визнач століття (запиши РИМСЬКИМИ цифрами, наприклад: X або XVII):",
+      items: [
+        { label: "а) 988 р. (Хрещення Русі-України)", answer: "X" },
+        { label: "б) 1700 р. (увага: граничний рік на 00!)", answer: "XVII" }
+      ]
+    },
+    q8: {
+      prompt: "8. Розташуй події у хронологічній послідовності (1 — найдавніша, 4 — найближча):",
+      items: [
+        { text: "1991 р. — проголошення незалежності України", correctPos: 4 },
+        { text: "753 р. до н.е. — заснування міста Рим", correctPos: 1 },
+        { text: "1152 р. — перша літописна згадка міста Глухова", correctPos: 3 },
+        { text: "490 р. до н.е. — Марафонська битва у Давній Греції", correctPos: 2 }
+      ]
+    },
+    q9: {
+      prompt: "9. Установи відповідність між поняттям та його поясненням:",
+      terms: ["1. Лінія часу", "2. Портолан", "3. Контурна карта"],
+      defs: [
+        { code: "А", text: "А) Давня морська навігаційна карта узбережжя та портів" },
+        { code: "Б", text: "Б) Робоча карта без підписів для самостійного нанесення об’єктів" },
+        { code: "В", text: "В) Графічне зображення плину історичного часу у вигляді стрілки з датами" },
+        { code: "Г", text: "Г) Календар для обчислення фаз Місяця" }
+      ],
+      correct: ["В", "А", "Б"]
+    },
+    q10: {
+      prompt: "10. Розв’яжи 2 хронологічні задачі (опорний рік — 2026 р., нульового року немає! Введи лише число):",
+      tasks: [
+        { label: "А) Скільки років минуло у 2026 р. від Хрещення Русі-України (988 р.)?", answer: 1038, formula: "2026 - 988 = 1038" },
+        { label: "Б) Скільки повних років минуло від заснування Рима (753 р. до н.е.) до 2026 р. н.е.?", answer: 2778, formula: "753 + 2026 - 1 = 2778" }
+      ]
+    },
+    q11: {
+      prompt: "11. Обери рівно ТРИ правильні правила оформлення контурної карти:",
+      statements: [
+        "1. Роботу починаємо із заповнення рамки легенди.",
+        "2. Області найзручніше зафарбовувати яскравими фломастерами.",
+        "3. Назви міст підписуємо друкованими горизонтальними літерами.",
+        "4. Назви річок підписуємо уздовж їхньої течії синім кольором.",
+        "5. Назви міст можна писати вертикально або догори дригом."
+      ],
+      correctIndices: [0, 2, 3]
+    },
+    q12: {
+      prompt: "12. (Високий рівень — до 3 балів, перевіряє вчитель). Як діяльність людини змінює довкілля та історичний простір? Наведи 1 позитивний приклад, 1 негативний приклад та 1 пораду, як школярі можуть берегти природу свого краю (3–4 речення).",
+      modelAnswer: "Люди змінюють природу, коли будують міста, дороги та обробляють поля. Позитивний приклад — створення заповідників, висадження лісів і парків, використання сонячної енергії. Негативний приклад — забруднення річок і повітря, вирубування лісів, засмічення. Школярі можуть берегти природу, сортуючи сміття, економлячи воду й висаджуючи дерева."
+    }
+  },
+
+  2: {
+    id: 2,
+    name: "Варіант 2",
+    level1: [
+      { id: "q1", text: "1. Скільки років становить одне століття?", options: ["10 років", "50 років", "100 років", "1000 років"], correct: 2 },
+      { id: "q2", text: "2. Що означає скорочення «до н.е.» на історичній лінії часу?", options: ["До початку навчання", "До нашої ери (до Різдва Христового)", "До нашого етапу", "До нової епохи"], correct: 1 },
+      { id: "q3", text: "3. Як називається збірка різних тематичних карт, об’єднаних у книжку?", options: ["Глобус", "Хронологічна таблиця", "Атлас", "Пунсон"], correct: 2 },
+      { id: "q4", text: "4. Який французький інженер у XVII ст. створив докладну «Спеціальну карту України» (де південь був угорі)?", options: ["Герард Меркатор", "Гійом Левассер де Боплан", "Юлій Цезар", "Нестор Літописець"], correct: 1 },
+      { id: "q5", text: "5. Що з переліченого є змінним об’єктом історичної карти?", options: ["Чорне море", "Карпатські гори", "Кордони держав", "Річка Дністер"], correct: 2 },
+      { id: "q6", text: "6. Який історико-етнографічний регіон України розташований на півночі, багатий на ліси, болота та річки?", options: ["Полісся", "Причорномор’я", "Крим", "Буковина"], correct: 0 }
+    ],
+    q7: {
+      prompt: "7. Визнач століття (запиши РИМСЬКИМИ цифрами, наприклад: XII або XVIII):",
+      items: [
+        { label: "а) 1187 р. (перша літописна згадка назви «Україна»)", answer: "XII" },
+        { label: "б) 1800 р. (увага: граничний рік на 00!)", answer: "XVIII" }
+      ]
+    },
+    q8: {
+      prompt: "8. Розташуй події у хронологічній послідовності (1 — найдавніша, 4 — найближча):",
+      items: [
+        { text: "1996 р. — ухвалення Конституції України", correctPos: 4 },
+        { text: "776 р. до н.е. — перші Олімпійські ігри в Давній Греції", correctPos: 1 },
+        { text: "1648 р. — початок війни під проводом Б. Хмельницького", correctPos: 3 },
+        { text: "500 р. до н.е. — розквіт скіфського Басівського городища", correctPos: 2 }
+      ]
+    },
+    q9: {
+      prompt: "9. Установи відповідність між поняттям та його поясненням:",
+      terms: ["1. Ера", "2. Легенда карти", "3. Цифрова карта"],
+      defs: [
+        { code: "А", text: "А) Сучасна електронна карта на смартфоні чи ПК із пошуком і GPS" },
+        { code: "Б", text: "Б) Початковий момент, від якого ведуть відлік років у літочисленні" },
+        { code: "В", text: "В) Перелік і пояснення умовних знаків, використаних на карті" },
+        { code: "Г", text: "Г) Різьблення на бивні мамонта" }
+      ],
+      correct: ["Б", "В", "А"]
+    },
+    q10: {
+      prompt: "10. Розв’яжи 2 хронологічні задачі (опорний рік — 2026 р., нульового року немає! Введи лише число):",
+      tasks: [
+        { label: "А) Скільки років минуло у 2026 р. від першої згадки назви «Україна» (1187 р.)?", answer: 839, formula: "2026 - 1187 = 839" },
+        { label: "Б) Скільки повних років минуло від перших Олімпійських ігор (776 р. до н.е.) до 2026 р. н.е.?", answer: 2801, formula: "776 + 2026 - 1 = 2801" }
+      ]
+    },
+    q11: {
+      prompt: "11. Обери рівно ТРИ правильні твердження про історичний час і простір:",
+      statements: [
+        "1. Між 1 роком до н.е. та 1 роком н.е. немає нульового року.",
+        "2. Дати до нашої ери рахують у зворотному порядку (від більшого до меншого).",
+        "3. Сонце й Місяць не впливали на створення давніх календарів.",
+        "4. На історичній карті події зображають за допомогою умовних знаків.",
+        "5. 1800 рік — це початок XIX століття."
+      ],
+      correctIndices: [0, 1, 3]
+    },
+    q12: {
+      prompt: "12. (Високий рівень — до 3 балів, перевіряє вчитель). Чому історичну карту називають «очима історії»? Наведи 2 приклади того, про що ми дізнаємося з історичних карт України, та поясни, чим цифрова карта зручніша за паперову (3–4 речення).",
+      modelAnswer: "Історичну карту називають «очима історії», бо вона наочно показує, де відбувалися події минулого. З карт України ми дізнаємося, як змінювалися назви наших земель і кордони, де стояли давні міста та якими шляхами відбувалися походи. Цифрова карта зручніша за паперову, бо її можна масштабувати, швидко знаходити об’єкти та прокладати маршрути через GPS."
+    }
+  },
+
+  3: {
+    id: 3,
+    name: "Варіант 3",
+    level1: [
+      { id: "q1", text: "1. Скільки століть уміщує одне тисячоліття?", options: ["5 століть", "10 століть", "100 століть", "12 століть"], correct: 1 },
+      { id: "q2", text: "2. Який народ створив один із найдавніших сонячних календарів, пов’язаний із розливами річки Ніл?", options: ["Давні єгиптяни", "Вікінги", "Козаки", "Римляни"], correct: 0 },
+      { id: "q3", text: "3. Яким умовним знаком на історичній карті зазвичай позначають місце важливої битви?", options: ["Синьою лінією", "Перехрещеними мечами", "Зеленим кружечком", "Пунктиром"], correct: 1 },
+      { id: "q4", text: "4. Яка найдавніша знахідка на території України (Черкащина) вважається прообразом первісної карти місцевості?", options: ["Портолан Чорного моря", "Карта на бивні мамонта з Межиріча", "Атлас Меркатора", "Глобус Бегайма"], correct: 1 },
+      { id: "q5", text: "5. Що з переліченого є сталим (природним) об’єктом на карті України?", options: ["Столиця держави", "Межі області", "Азовське море", "Назва вулиці"], correct: 2 },
+      { id: "q6", text: "6. Який регіон України розташований на сході/північному сході (Харківщина, частина Сумщини) і походить від назви «слобода»?", options: ["Волинь", "Галичина", "Слобожанщина", "Закарпаття"], correct: 2 }
+    ],
+    q7: {
+      prompt: "7. Визнач століття (запиши РИМСЬКИМИ цифрами, наприклад: XVI або XVIII):",
+      items: [
+        { label: "а) 1708 р. (Глухів стає гетьманською столицею)", answer: "XVIII" },
+        { label: "б) 1600 р. (увага: граничний рік на 00!)", answer: "XVI" }
+      ]
+    },
+    q8: {
+      prompt: "8. Розташуй події у хронологічній послідовності (1 — найдавніша, 4 — найближча):",
+      items: [
+        { text: "1939 р. — утворення Сумської області", correctPos: 4 },
+        { text: "647 р. до н.е. — заснування грецького міста Ольвія", correctPos: 1 },
+        { text: "1256 р. — перша згадка міста Львова", correctPos: 3 },
+        { text: "44 р. до н.е. — загибель Юлія Цезаря в Римі", correctPos: 2 }
+      ]
+    },
+    q9: {
+      prompt: "9. Установи відповідність між поняттям та його поясненням:",
+      terms: ["1. Хронологія", "2. Історико-етнографічний регіон", "3. Масштаб"],
+      defs: [
+        { code: "А", text: "А) Число, що показує, у скільки разів зменшено відстані на карті" },
+        { code: "Б", text: "Б) Наука про вимірювання історичного часу та послідовність подій" },
+        { code: "В", text: "В) Територія зі схожими природними умовами, побутом і традиціями" },
+        { code: "Г", text: "Г) Список усіх дат народження правителів" }
+      ],
+      correct: ["Б", "В", "А"]
+    },
+    q10: {
+      prompt: "10. Розв’яжи 2 хронологічні задачі (опорний рік — 2026 р., нульового року немає! Введи лише число):",
+      tasks: [
+        { label: "А) Скільки років минуло у 2026 р. від першої літописної згадки Глухова (1152 р.)?", answer: 874, formula: "2026 - 1152 = 874" },
+        { label: "Б) Скільки повних років минуло від заснування Ольвії (647 р. до н.е.) до 2026 р. н.е.?", answer: 2672, formula: "647 + 2026 - 1 = 2672" }
+      ]
+    },
+    q11: {
+      prompt: "11. Обери рівно ТРИ правильні твердження про роботу з картами та часом:",
+      statements: [
+        "1. На контурній карті території зафарбовуємо кольоровими олівцями блідим тоном.",
+        "2. Назви міст підписують друкованими літерами горизонтально праворуч від пунсона.",
+        "3. Автомобільний шлях між містами зазвичай довший за пряму лінію на карті.",
+        "4. 1600 рік належить до XVII століття.",
+        "5. Історична карта показує лише сучасну погоду й температуру повітря."
+      ],
+      correctIndices: [0, 1, 2]
+    },
+    q12: {
+      prompt: "12. (Високий рівень — до 3 балів, перевіряє вчитель). Поясни, чому в різних історико-етнографічних регіонах України (Поділля, Волинь, Слобожанщина, Карпати тощо) склалися свої особливі традиції, і чому важливо поважати традиції свого й інших регіонів (3–4 речення).",
+      modelAnswer: "У різних регіонах України склалися особливі традиції через різні природні умови (гори, ліси, степи) та історичні події. У Карпатах розвинулося вівчарство й різьблення, а на Слобожанщині — козацькі звичаї та землеробство. Важливо знати й поважати традиції всіх регіонів, бо це розмаїття збагачує українську культуру та об’єднує народ."
+    }
+  }
+};
+
+let selectedVariantId = 1;
+let activeVariant = null;
+let timerSeconds = 45 * 60;
+let timerInterval = null;
+let timerPaused = false;
+let isSubmitted = false;
+
+function selectVariant(id) {
+  selectedVariantId = id;
+  [1, 2, 3].forEach(n => {
+    document.getElementById('vCard' + n).classList.toggle('active', n === id);
+  });
+}
+
+function showView(viewName) {
+  document.getElementById('viewStart').classList.toggle('hidden', viewName !== 'start');
+  document.getElementById('viewTest').classList.toggle('hidden', viewName !== 'test');
+  document.getElementById('viewTeacher').classList.toggle('hidden', viewName !== 'teacher');
+  document.getElementById('testBar').classList.toggle('hidden', viewName !== 'test');
+  if (viewName !== 'test' && timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function startTest(randomMode) {
+  const name = document.getElementById('studentName').value.trim() || "Учень / Учениця";
+  const cls = document.getElementById('studentClass').value.trim() || "5 клас";
+  const vId = randomMode ? (Math.floor(Math.random() * 3) + 1) : selectedVariantId;
+  activeVariant = VARIANTS[vId];
+  isSubmitted = false;
+
+  document.getElementById('barStudentInfo').textContent = `${name} (${cls})`;
+  document.getElementById('barVariantLabel').textContent = activeVariant.name;
+  document.getElementById('resultSummary').classList.add('hidden');
+  document.getElementById('resultSummary').innerHTML = '';
+  document.getElementById('submitBox').classList.remove('hidden');
+
+  renderQuizForm(activeVariant);
+  showView('test');
+  startTimer();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startTimer() {
+  if (timerInterval) clearInterval(timerInterval);
+  timerSeconds = 45 * 60;
+  timerPaused = false;
+  document.getElementById('pauseBtn').textContent = '⏸ Пауза';
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    if (!timerPaused && !isSubmitted) {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval);
+        alert("Час вийшов! Роботу буде перевірено автоматично.");
+        gradeQuiz();
+      }
+    }
+  }, 1000);
+}
+
+function toggleTimerPause() {
+  timerPaused = !timerPaused;
+  document.getElementById('pauseBtn').textContent = timerPaused ? '▶ Продовжити' : '⏸ Пауза';
+}
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(Math.max(0, timerSeconds) / 60)).padStart(2, '0');
+  const s = String(Math.max(0, timerSeconds) % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `⏱ ${m}:${s}`;
+}
+
+function renderQuizForm(v) {
+  const letters = ["А", "Б", "В", "Г"];
+  let html = '';
+
+  // І РІВЕНЬ
+  html += `<div class="card"><span class="badge badge-l1">І рівень · Початковий (3 бали)</span>`;
+  v.level1.forEach((q, idx) => {
+    html += `<div class="q-block"><div class="q-title">${q.text} <span style="color:var(--muted);font-weight:400;">(0,5 б.)</span></div><div class="options-list">`;
+    q.options.forEach((opt, oi) => {
+      html += `<label class="opt-label"><input type="radio" name="l1_${idx}" value="${oi}"> <span><strong>${letters[oi]})</strong> ${opt}</span></label>`;
+    });
+    html += `</div><div id="fb_l1_${idx}" class="feedback"></div></div>`;
+  });
+  html += `</div>`;
+
+  // ІІ РІВЕНЬ
+  html += `<div class="card"><span class="badge badge-l2">ІІ рівень · Середній (3 бали)</span>`;
+  // Q7
+  html += `<div class="q-block"><div class="q-title">${v.q7.prompt} <span style="color:var(--muted);font-weight:400;">(1 б.)</span></div><div class="form-row">`;
+  v.q7.items.forEach((it, i) => {
+    html += `<div class="form-group"><label>${it.label}</label><input type="text" id="q7_${i}" placeholder="Римські цифри (напр. XII)" /></div>`;
+  });
+  html += `</div><div id="fb_q7" class="feedback"></div></div>`;
+
+  // Q8
+  html += `<div class="q-block"><div class="q-title">${v.q8.prompt} <span style="color:var(--muted);font-weight:400;">(1 б.)</span></div>`;
+  v.q8.items.forEach((it, i) => {
+    html += `<div class="order-item">
+      <select id="q8_${i}">
+        <option value="">№</option>
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+      <span>${it.text}</span>
+    </div>`;
+  });
+  html += `<div id="fb_q8" class="feedback"></div></div>`;
+
+  // Q9
+  html += `<div class="q-block"><div class="q-title">${v.q9.prompt} <span style="color:var(--muted);font-weight:400;">(1 б.)</span></div>`;
+  v.q9.terms.forEach((term, i) => {
+    html += `<div class="match-row"><strong>${term}</strong><select id="q9_${i}"><option value="">— Обери пояснення —</option>`;
+    v.q9.defs.forEach(d => {
+      html += `<option value="${d.code}">${d.text}</option>`;
+    });
+    html += `</select></div>`;
+  });
+  html += `<div id="fb_q9" class="feedback"></div></div></div>`;
+
+  // ІІІ РІВЕНЬ
+  html += `<div class="card"><span class="badge badge-l3">ІІІ рівень · Достатній (3 бали)</span>`;
+  // Q10
+  html += `<div class="q-block"><div class="q-title">${v.q10.prompt} <span style="color:var(--muted);font-weight:400;">(1,5 б.)</span></div><div class="form-row">`;
+  v.q10.tasks.forEach((t, i) => {
+    html += `<div class="form-group"><label>${t.label}</label><input type="number" id="q10_${i}" placeholder="Введи число років" /></div>`;
+  });
+  html += `</div><div id="fb_q10" class="feedback"></div></div>`;
+
+  // Q11
+  html += `<div class="q-block"><div class="q-title">${v.q11.prompt} <span style="color:var(--muted);font-weight:400;">(1,5 б.)</span></div>`;
+  v.q11.statements.forEach((st, i) => {
+    html += `<label class="opt-label" style="margin-bottom:8px;"><input type="checkbox" name="q11_cb" value="${i}"> <span>${st}</span></label>`;
+  });
+  html += `<div id="fb_q11" class="feedback"></div></div></div>`;
+
+  // IV РІВЕНЬ
+  html += `<div class="card"><span class="badge badge-l4">IV рівень · Високий (3 бали)</span>
+    <div class="q-block">
+      <div class="q-title">${v.q12.prompt}</div>
+      <textarea id="q12_text" placeholder="Напиши свою відповідь тут (3–4 речення)..."></textarea>
+      <div id="fb_q12" class="feedback"></div>
+    </div>
+  </div>`;
+
+  document.getElementById('questionsMount').innerHTML = html;
+}
+
+function normalizeRoman(str) {
+  return str.trim().toUpperCase()
+    .replace(/Х/g, 'X').replace(/І/g, 'I').replace(/С/g, 'C').replace(/М/g, 'M')
+    .replace(/[^IVX]/g, '');
+}
+
+function gradeQuiz() {
+  if (!activeVariant) return;
+  isSubmitted = true;
+  if (timerInterval) clearInterval(timerInterval);
+
+  const v = activeVariant;
+  let autoScore = 0;
+
+  // Grade Level 1 (6 x 0.5 = 3)
+  v.level1.forEach((q, idx) => {
+    const chosen = document.querySelector(`input[name="l1_${idx}"]:checked`);
+    const fb = document.getElementById(`fb_l1_${idx}`);
+    if (chosen && Number(chosen.value) === q.correct) {
+      autoScore += 0.5;
+      fb.className = 'feedback ok';
+      fb.textContent = `✓ Правильно! (+0,5 б.)`;
+    } else {
+      fb.className = 'feedback err';
+      fb.textContent = `✗ Правильна відповідь: ${q.options[q.correct]}`;
+    }
+  });
+
+  // Grade Q7 (2 x 0.5 = 1)
+  let q7Pts = 0;
+  let q7Msg = [];
+  v.q7.items.forEach((it, i) => {
+    const val = normalizeRoman(document.getElementById(`q7_${i}`).value);
+    if (val === it.answer) {
+      q7Pts += 0.5;
+      q7Msg.push(`${it.label.slice(0,2)} ✓ (${it.answer} ст.)`);
+    } else {
+      q7Msg.push(`${it.label.slice(0,2)} ✗ (правильно: ${it.answer} ст.)`);
+    }
+  });
+  autoScore += q7Pts;
+  const fb7 = document.getElementById('fb_q7');
+  fb7.className = q7Pts === 1 ? 'feedback ok' : 'feedback err';
+  fb7.textContent = `${q7Msg.join(' | ')} (+${q7Pts} б.)`;
+
+  // Grade Q8 (1 pt if all 4 match, 0.5 if 2-3 match)
+  let q8Right = 0;
+  v.q8.items.forEach((it, i) => {
+    if (Number(document.getElementById(`q8_${i}`).value) === it.correctPos) q8Right++;
+  });
+  const q8Pts = q8Right === 4 ? 1 : (q8Right >= 2 ? 0.5 : 0);
+  autoScore += q8Pts;
+  const fb8 = document.getElementById('fb_q8');
+  const ordered = [...v.q8.items].sort((a, b) => a.correctPos - b.correctPos).map((x, idx) => `${idx+1}) ${x.text.split('—')[0].trim()}`).join(' → ');
+  fb8.className = q8Pts === 1 ? 'feedback ok' : 'feedback err';
+  fb8.textContent = q8Pts === 1 ? `✓ Послідовність безпомилкова! (+1 б.)` : `Набрано +${q8Pts} б. Правильний порядок: ${ordered}`;
+
+  // Grade Q9 (1 pt for 3/3, 0.5 for 2/3)
+  let q9Right = 0;
+  v.q9.correct.forEach((code, i) => {
+    if (document.getElementById(`q9_${i}`).value === code) q9Right++;
+  });
+  const q9Pts = q9Right === 3 ? 1 : (q9Right === 2 ? 0.5 : 0);
+  autoScore += q9Pts;
+  const fb9 = document.getElementById('fb_q9');
+  fb9.className = q9Pts === 1 ? 'feedback ok' : 'feedback err';
+  fb9.textContent = q9Pts === 1 ? `✓ Усі пари вірні! (+1 б.)` : `Набрано +${q9Pts} б. Ключ: 1-${v.q9.correct[0]}, 2-${v.q9.correct[1]}, 3-${v.q9.correct[2]}`;
+
+  // Grade Q10 (2 x 0.75 = 1.5)
+  let q10Pts = 0;
+  let q10Msg = [];
+  v.q10.tasks.forEach((t, i) => {
+    const val = Number(document.getElementById(`q10_${i}`).value);
+    if (val === t.answer) {
+      q10Pts += 0.75;
+      q10Msg.push(`${i===0?'А':'Б'}) ✓ ${t.formula}`);
+    } else {
+      q10Msg.push(`${i===0?'А':'Б'}) ✗ Правильно: ${t.formula}`);
+    }
+  });
+  autoScore += q10Pts;
+  const fb10 = document.getElementById('fb_q10');
+  fb10.className = q10Pts === 1.5 ? 'feedback ok' : 'feedback err';
+  fb10.textContent = `${q10Msg.join(' | ')} (+${q10Pts} б.)`;
+
+  // Grade Q11 (3 checkboxes, 0.5 each, minus 0.5 for wrong extra)
+  const checked = Array.from(document.querySelectorAll('input[name="q11_cb"]:checked')).map(el => Number(el.value));
+  let q11Pts = 0;
+  checked.forEach(idx => {
+    if (v.q11.correctIndices.includes(idx)) q11Pts += 0.5;
+    else q11Pts -= 0.5;
+  });
+  q11Pts = Math.max(0, Math.min(1.5, q11Pts));
+  autoScore += q11Pts;
+  const fb11 = document.getElementById('fb_q11');
+  const corrNums = v.q11.correctIndices.map(x => x + 1).join(', ');
+  fb11.className = q11Pts === 1.5 ? 'feedback ok' : 'feedback err';
+  fb11.textContent = q11Pts === 1.5 ? `✓ Усі 3 твердження вірні! (+1,5 б.)` : `Набрано +${q11Pts} б. Правильні номери: ${corrNums}`;
+
+  // Q12 feedback (model answer for self-check / teacher grading)
+  const q12Text = document.getElementById('q12_text').value.trim();
+  const fb12 = document.getElementById('fb_q12');
+  fb12.className = 'feedback info';
+  fb12.innerHTML = `<strong>Завдання IV рівня (до 3 балів) перевіряє вчитель.</strong><br><em>Орієнтовна еталонна відповідь для самоперевірки:</em> ${v.q12.modelAnswer}`;
+
+  // Lock inputs
+  document.querySelectorAll('#quizForm input, #quizForm select, #quizForm textarea').forEach(el => el.disabled = true);
+  document.getElementById('submitBox').classList.add('hidden');
+
+  const roundedAuto = Math.round(autoScore * 100) / 100;
+  const studentInfo = document.getElementById('barStudentInfo').textContent;
+
+  const summary = document.getElementById('resultSummary');
+  summary.classList.remove('hidden');
+  summary.innerHTML = `
+    <div class="score-banner">
+      <h2>Автоматичний результат (завдання 1–11): ${roundedAuto} із 9 балів</h2>
+      <p style="margin:6px 0 0; opacity:0.95;">${studentInfo} · ${v.name} · + до 3 балів від учителя за розгорнуту відповідь № 12 (максимум 12 балів).</p>
+      <div class="no-print" style="margin-top:14px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-white" onclick="copyReport(${roundedAuto})">📋 Скопіювати звіт для вчителя</button>
+        <button type="button" class="btn btn-white" onclick="window.print()">🖨️ Зберегти у PDF / Друк</button>
+        <button type="button" class="btn btn-white" onclick="showView('start')">🔄 Нова спроба</button>
+      </div>
+    </div>
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function copyReport(autoPts) {
+  const info = document.getElementById('barStudentInfo').textContent;
+  const ans12 = document.getElementById('q12_text').value.trim() || "(відповідь не заповнена)";
+  const report = `ЗВІТ ДІАГНОСТУВАЛЬНОЇ РОБОТИ № 2 (5 клас)\nУчень: ${info}\n${activeVariant.name}\nАвтоматичний бал (завд. 1–11): ${autoPts} / 9 б.\nВідповідь на завдання № 12 (до 3 б.):\n${ans12}`;
+  navigator.clipboard.writeText(report).then(() => {
+    alert("Звіт скопійовано! Тепер його можна вставити в Google Classroom або надіслати вчителю.");
+  }).catch(() => {
+    prompt("Скопіюйте текст звіту вручну:", report);
+  });
+}
+
+// --- РЕЖИМ УЧИТЕЛЯ ---
+function openTeacherModal() {
+  document.getElementById('pinError').style.display = 'none';
+  document.getElementById('teacherPinInput').value = '';
+  document.getElementById('pinModal').classList.remove('hidden');
+  document.getElementById('teacherPinInput').focus();
+}
+function closeTeacherModal() {
+  document.getElementById('pinModal').classList.add('hidden');
+}
+function verifyTeacherPin() {
+  const pin = document.getElementById('teacherPinInput').value.trim();
+  if (pin === '2026') {
+    closeTeacherModal();
+    showView('teacher');
+    renderTeacherVariant(1);
+  } else {
+    document.getElementById('pinError').style.display = 'block';
+  }
+}
+
+function renderTeacherVariant(vNum) {
+  ['1','2','3','All'].forEach(k => {
+    const btn = document.getElementById('tTab' + k);
+    btn.classList.toggle('active', (vNum === 0 && k === 'All') || String(vNum) === k);
+  });
+
+  const list = vNum === 0 ? [VARIANTS[1], VARIANTS[2], VARIANTS[3]] : [VARIANTS[vNum]];
+  const letters = ["А", "Б", "В", "Г"];
+  let html = '';
+
+  list.forEach(v => {
+    const l1Keys = v.level1.map((q, i) => `${i+1}-${letters[q.correct]} (${q.options[q.correct]})`).join('; ');
+    const q8Ord = [...v.q8.items].sort((a,b) => a.correctPos - b.correctPos).map((x, i) => `${i+1}) ${x.text}`).join('<br>');
+    const q11Nums = v.q11.correctIndices.map(x => x + 1).join(', ');
+
+    html += `
+      <div style="margin-top:16px; padding-top:10px; border-top:2px solid var(--primary);">
+        <h3 style="margin:0 0 8px; color:var(--primary-dark);">${v.name} — Еталонні відповіді</h3>
+        <table class="key-table">
+          <thead>
+            <tr><th style="width:18%;">Завдання / Рівень</th><th>Еталонна відповідь та розв’язання</th><th style="width:12%;">Бали</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Завд. 1–6</strong><br>(І рівень)</td><td>${l1Keys}</td><td>3 б.<br>(по 0,5)</td></tr>
+            <tr><td><strong>Завд. 7</strong><br>(Століття)</td><td>а) <strong>${v.q7.items[0].answer} ст.</strong> (${v.q7.items[0].label})<br>б) <strong>${v.q7.items[1].answer} ст.</strong> (${v.q7.items[1].label})</td><td>1 б.</td></tr>
+            <tr><td><strong>Завд. 8</strong><br>(Послідовність)</td><td>${q8Ord}</td><td>1 б.</td></tr>
+            <tr><td><strong>Завд. 9</strong><br>(Відповідність)</td><td>1–<strong>${v.q9.correct[0]}</strong>, 2–<strong>${v.q9.correct[1]}</strong>, 3–<strong>${v.q9.correct[2]}</strong></td><td>1 б.</td></tr>
+            <tr><td><strong>Завд. 10</strong><br>(Задачі, 2026 р.)</td><td>А) <strong>${v.q10.tasks[0].formula}</strong> років<br>Б) <strong>${v.q10.tasks[1].formula}</strong> років (без 0-го року)</td><td>1,5 б.</td></tr>
+            <tr><td><strong>Завд. 11</strong><br>(3 з 5 правильних)</td><td>Правильні номери: <strong>${q11Nums}</strong></td><td>1,5 б.</td></tr>
+            <tr><td><strong>Завд. 12</strong><br>(Відкрита відповідь)</td><td><em>Орієнтовний еталон:</em> ${v.q12.modelAnswer}</td><td>3 б.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  });
+
+  document.getElementById('teacherMount').innerHTML = html;
+}
+</script>
+</body>
+</html>

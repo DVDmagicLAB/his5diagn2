@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and role metadata for students and teachers.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher"]
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "description": "Maximum allowed exam attempts for this student (default 1, incremented only by a teacher)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student submission for Diagnostic Work #2 (5th grade NUS History) with automatic grading for Q1-Q11, integrity metrics, and teacher rubric grading for Q12.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "studentClass": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "variantId": {
+          "type": "integer",
+          "enum": [1, 2, 3]
+        },
+        "attemptNumber": {
+          "type": "integer",
+          "description": "Attempt index (1..5), bounded by users/{studentUid}.maxAttempts."
+        },
+        "tabSwitchCount": {
+          "type": "integer",
+          "description": "Count of times student left the exam tab/window during active testing (0..999)."
+        },
+        "awaySeconds": {
+          "type": "integer",
+          "description": "Total seconds spent away from the exam tab/window (0..2400)."
+        },
+        "pasteAttemptCount": {
+          "type": "integer",
+          "description": "Number of blocked paste/drop attempts in Q12 open-ended response (0..999)."
+        },
+        "durationSeconds": {
+          "type": "integer"
+        },
+        "autoScore": {
+          "type": "number"
+        },
+        "q1to6": {
+          "type": "array"
+        },
+        "q7": {
+          "type": "array"
+        },
+        "q8": {
+          "type": "array"
+        },
+        "q9": {
+          "type": "array"
+        },
+        "q10": {
+          "type": "array"
+        },
+        "q11": {
+          "type": "array"
+        },
+        "questionScores": {
+          "type": "array"
+        },
+        "q12Answer": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_q12", "graded"]
+        },
+        "q12CriteriaScores": {
+          "type": "array"
+        },
+        "q12Score": {
+          "type": "number"
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "teacherComment": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "aiFeedback": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "aiCriteriaScores": {
+          "type": "array"
+        },
+        "gradedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "gradedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentUid",
+        "studentName",
+        "studentClass",
+        "variantId",
+        "durationSeconds",
+        "autoScore",
+        "q1to6",
+        "q7",
+        "q8",
+        "q9",
+        "q10",
+        "q11",
+        "questionScores",
+        "q12Answer",
+        "status",
+        "q12CriteriaScores",
+        "q12Score",
+        "totalScore",
+        "teacherComment",
+        "aiFeedback",
+        "aiCriteriaScores",
+        "gradedBy",
+        "submittedAt",
+        "gradedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles containing role and contact info, restricted to owner or teacher."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Student diagnostic work submissions with auto-scores and teacher Q12 grading."
+    }
+  }
+}

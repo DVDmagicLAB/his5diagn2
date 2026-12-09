@@ -1,0 +1,217 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedTeacher() {
+      return isVerifiedUser() && request.auth.token.email == 'dvdaydenko@gmail.com';
+    }
+
+    function isTeacher() {
+      return isBootstrappedTeacher() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher'
+      );
+    }
+
+    function allowedAttemptsFor(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && ('maxAttempts' in get(/databases/$(database)/documents/users/$(uid)).data)
+        ? get(/databases/$(database)/documents/users/$(uid)).data.maxAttempts
+        : 1;
+    }
+
+    function isValidCriterionScore(val) {
+      return (val is number) && (val == 0 || val == 0.5 || val == 1);
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'maxAttempts'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role in ['student', 'teacher']
+        && (!('maxAttempts' in data) || (data.maxAttempts is int && data.maxAttempts >= 1 && data.maxAttempts <= 5))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'id', 'studentUid', 'studentName', 'studentClass', 'variantId',
+          'durationSeconds', 'autoScore', 'q1to6', 'q7', 'q8', 'q9', 'q10', 'q11',
+          'questionScores', 'q12Answer', 'status', 'q12CriteriaScores', 'q12Score',
+          'totalScore', 'teacherComment', 'aiFeedback', 'aiCriteriaScores',
+          'gradedBy', 'submittedAt', 'gradedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'studentUid', 'studentName', 'studentClass', 'variantId',
+          'attemptNumber', 'tabSwitchCount', 'awaySeconds', 'pasteAttemptCount',
+          'durationSeconds', 'autoScore', 'q1to6', 'q7', 'q8', 'q9', 'q10', 'q11',
+          'questionScores', 'q12Answer', 'status', 'q12CriteriaScores', 'q12Score',
+          'totalScore', 'teacherComment', 'aiFeedback', 'aiCriteriaScores',
+          'gradedBy', 'submittedAt', 'gradedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == submissionId
+        && isValidId(data.studentUid)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 30
+        && data.variantId in [1, 2, 3]
+        && (!('attemptNumber' in data) || (data.attemptNumber is int && data.attemptNumber >= 1 && data.attemptNumber <= 5))
+        && (!('tabSwitchCount' in data) || (data.tabSwitchCount is int && data.tabSwitchCount >= 0 && data.tabSwitchCount <= 999))
+        && (!('awaySeconds' in data) || (data.awaySeconds is int && data.awaySeconds >= 0 && data.awaySeconds <= 2400))
+        && (!('pasteAttemptCount' in data) || (data.pasteAttemptCount is int && data.pasteAttemptCount >= 0 && data.pasteAttemptCount <= 999))
+        && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 2400
+        && data.autoScore is number && data.autoScore >= 0 && data.autoScore <= 9
+        && data.q1to6 is list && data.q1to6.size() == 6 && data.q1to6[0] is int
+        && data.q7 is list && data.q7.size() == 2 && data.q7[0] is string && data.q7[0].size() <= 20 && data.q7[1] is string && data.q7[1].size() <= 20
+        && data.q8 is list && data.q8.size() == 4 && data.q8[0] is int
+        && data.q9 is list && data.q9.size() == 3 && data.q9[0] is string && data.q9[0].size() <= 4 && data.q9[1] is string && data.q9[1].size() <= 4 && data.q9[2] is string && data.q9[2].size() <= 4
+        && data.q10 is list && data.q10.size() == 2 && data.q10[0] is string && data.q10[0].size() <= 20 && data.q10[1] is string && data.q10[1].size() <= 20
+        && data.q11 is list && data.q11.size() <= 3 && (data.q11.size() == 0 || data.q11[0] is int)
+        && data.questionScores is list && data.questionScores.size() == 11 && data.questionScores[0] is number
+        && data.q12Answer is string && data.q12Answer.size() <= 3000
+        && data.status in ['pending_q12', 'graded']
+        && data.q12CriteriaScores is list && data.q12CriteriaScores.size() == 3
+        && isValidCriterionScore(data.q12CriteriaScores[0])
+        && isValidCriterionScore(data.q12CriteriaScores[1])
+        && isValidCriterionScore(data.q12CriteriaScores[2])
+        && data.q12Score is number && data.q12Score >= 0 && data.q12Score <= 3
+        && data.totalScore is number && data.totalScore >= 0 && data.totalScore <= 12
+        && data.teacherComment is string && data.teacherComment.size() <= 1500
+        && data.aiFeedback is string && data.aiFeedback.size() <= 2000
+        && data.aiCriteriaScores is list && data.aiCriteriaScores.size() == 3
+        && isValidCriterionScore(data.aiCriteriaScores[0])
+        && isValidCriterionScore(data.aiCriteriaScores[1])
+        && isValidCriterionScore(data.aiCriteriaScores[2])
+        && data.gradedBy is string && data.gradedBy.size() <= 128
+        && data.submittedAt is timestamp
+        && (data.gradedAt == null || data.gradedAt is timestamp);
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isTeacher());
+
+      allow list: if isTeacher();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && request.auth.uid == userId
+        && incoming().createdAt == request.time
+        && (!('maxAttempts' in incoming()) || incoming().maxAttempts == 1)
+        && (incoming().role == 'student' || isBootstrappedTeacher());
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Student can only update displayName (never role or maxAttempts)
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName'])) ||
+          // Teacher can grant retakes by updating maxAttempts (1..5)
+          (isTeacher() && incoming().diff(existing()).affectedKeys().hasOnly(['maxAttempts'])) ||
+          // Bootstrapped teacher can manage roles and maxAttempts
+          (isBootstrappedTeacher() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'maxAttempts']))
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /submissions/{submissionId} ---
+    match /submissions/{submissionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(submissionId)
+        && (existing().studentUid == request.auth.uid || isTeacher());
+
+      allow list: if isVerifiedUser()
+        && (resource.data.studentUid == request.auth.uid || isTeacher());
+
+      allow create: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().keys().hasAll(['attemptNumber', 'tabSwitchCount', 'awaySeconds', 'pasteAttemptCount'])
+        && incoming().studentUid == request.auth.uid
+        && submissionId == 'sub_' + request.auth.uid + '_a' + string(incoming().attemptNumber)
+        && incoming().attemptNumber <= allowedAttemptsFor(request.auth.uid)
+        && incoming().submittedAt == request.time
+        && incoming().status == 'pending_q12'
+        && incoming().q12Score == 0
+        && incoming().q12CriteriaScores[0] == 0
+        && incoming().q12CriteriaScores[1] == 0
+        && incoming().q12CriteriaScores[2] == 0
+        && incoming().totalScore == incoming().autoScore
+        && incoming().teacherComment == ''
+        && incoming().aiFeedback == ''
+        && incoming().aiCriteriaScores[0] == 0
+        && incoming().aiCriteriaScores[1] == 0
+        && incoming().aiCriteriaScores[2] == 0
+        && incoming().gradedBy == ''
+        && incoming().gradedAt == null;
+
+      allow update: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidSubmission(incoming(), submissionId)
+        && incoming().id == existing().id
+        && incoming().studentUid == existing().studentUid
+        && incoming().variantId == existing().variantId
+        && incoming().autoScore == existing().autoScore
+        && incoming().submittedAt == existing().submittedAt
+        && (!('attemptNumber' in existing()) || incoming().attemptNumber == existing().attemptNumber)
+        && (!('tabSwitchCount' in existing()) || incoming().tabSwitchCount == existing().tabSwitchCount)
+        && (!('awaySeconds' in existing()) || incoming().awaySeconds == existing().awaySeconds)
+        && (!('pasteAttemptCount' in existing()) || incoming().pasteAttemptCount == existing().pasteAttemptCount)
+        && isTeacher()
+        && (
+          // Action 1: Save AI pre-evaluation suggestion
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiFeedback', 'aiCriteriaScores']) ||
+          // Action 2: Teacher grades or updates Q12 rubric and final score
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'q12CriteriaScores', 'q12Score', 'totalScore',
+              'teacherComment', 'aiFeedback', 'aiCriteriaScores', 'gradedBy', 'gradedAt'
+            ])
+            && incoming().status == 'graded'
+            && incoming().gradedAt == request.time
+            && incoming().gradedBy == request.auth.uid
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isTeacher();
+    }
+  }
+}
