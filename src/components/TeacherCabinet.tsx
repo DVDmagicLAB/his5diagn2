@@ -49,6 +49,7 @@ interface TeacherCabinetProps {
 }
 
 const CRITERION_OPTIONS: CriterionScore[] = [0, 0.5, 1];
+const IS_AI_EVAL_DISABLED = import.meta.env.VITE_DISABLE_AI_EVAL === 'true';
 
 export function TeacherCabinet({
   userProfile,
@@ -342,7 +343,9 @@ export function TeacherCabinet({
               Вхід у кабінет учителя
             </h1>
             <p className="text-sm text-[#5B6478] leading-relaxed">
-              Кабінет учителя захищено авторизацією Google (замість відкритого PIN-коду). Увійдіть під акаунтом учителя, щоб переглядати хмарний журнал класу, оцінювати завдання № 12 за допомогою ШІ та друкувати ключі.
+              {IS_AI_EVAL_DISABLED
+                ? 'Кабінет учителя захищено авторизацією Google (замість відкритого PIN-коду). Увійдіть під акаунтом учителя, щоб переглядати хмарний журнал класу, оцінювати завдання № 12 за критеріями та друкувати ключі.'
+                : 'Кабінет учителя захищено авторизацією Google (замість відкритого PIN-коду). Увійдіть під акаунтом учителя, щоб переглядати хмарний журнал класу, оцінювати завдання № 12 за допомогою ШІ та друкувати ключі.'}
             </p>
           </div>
           <button
@@ -802,74 +805,76 @@ export function TeacherCabinet({
                   </details>
                 </div>
 
-                {/* AI Pre-Evaluation Assistant Block */}
-                <div className="bg-[#F7EFE0]/70 border border-[#B87A28]/30 rounded-xl p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#78350F] inline-flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      ШІ-помічник перевірки № 12
-                    </span>
-                    <button
-                      type="button"
-                      disabled={aiLoading}
-                      onClick={handleRequestAiEvaluation}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#223A6E] text-white text-xs font-semibold rounded-lg hover:bg-[#1A2D57] disabled:opacity-60 transition-colors cursor-pointer"
-                    >
-                      {aiLoading ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          Аналізую...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5" />
-                          Отримати попередню оцінку ШІ
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {aiError && (
-                    <p className="text-xs text-[#B91C1C]">{aiError}</p>
-                  )}
-
-                  {(aiResult || selectedSubmission.aiFeedback) && (
-                    <div className="space-y-2.5 text-xs text-[#1E2433] bg-white/90 border border-[#E2D9C8] rounded-lg p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#223A6E]">
-                          Пропозиція ШІ:{' '}
-                          <span className="font-mono-tabular">
-                            {formatScoreUa(
-                              aiResult
-                                ? aiResult.totalSuggested
-                                : selectedSubmission.aiCriteriaScores[0] +
-                                    selectedSubmission.aiCriteriaScores[1] +
-                                    selectedSubmission.aiCriteriaScores[2]
-                            )}{' '}
-                            / 3 б.
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={applyAiToChecklist}
-                          className="text-xs font-semibold text-[#223A6E] hover:underline cursor-pointer"
-                        >
-                          Застосувати до чекліста
-                        </button>
-                      </div>
-                      <p className="text-[#5B6478] whitespace-pre-line leading-relaxed">
-                        {aiResult
-                          ? [
-                              aiResult.teacherSummary,
-                              ...aiResult.criteriaNotes.map(
-                                (n, i) => `К${i + 1} (${formatScoreUa(aiResult.criteriaScores[i])} б.): ${n}`
-                              ),
-                            ].join('\n')
-                          : selectedSubmission.aiFeedback}
-                      </p>
+                {/* AI Pre-Evaluation Assistant Block (hidden in static GitHub Pages builds) */}
+                {!IS_AI_EVAL_DISABLED && (
+                  <div className="bg-[#F7EFE0]/70 border border-[#B87A28]/30 rounded-xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#78350F] inline-flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        ШІ-помічник перевірки № 12
+                      </span>
+                      <button
+                        type="button"
+                        disabled={aiLoading}
+                        onClick={handleRequestAiEvaluation}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#223A6E] text-white text-xs font-semibold rounded-lg hover:bg-[#1A2D57] disabled:opacity-60 transition-colors cursor-pointer"
+                      >
+                        {aiLoading ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Аналізую...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            Отримати попередню оцінку ШІ
+                          </>
+                        )}
+                      </button>
                     </div>
-                  )}
-                </div>
+
+                    {aiError && (
+                      <p className="text-xs text-[#B91C1C]">{aiError}</p>
+                    )}
+
+                    {(aiResult || selectedSubmission.aiFeedback) && (
+                      <div className="space-y-2.5 text-xs text-[#1E2433] bg-white/90 border border-[#E2D9C8] rounded-lg p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#223A6E]">
+                            Пропозиція ШІ:{' '}
+                            <span className="font-mono-tabular">
+                              {formatScoreUa(
+                                aiResult
+                                  ? aiResult.totalSuggested
+                                  : selectedSubmission.aiCriteriaScores[0] +
+                                      selectedSubmission.aiCriteriaScores[1] +
+                                      selectedSubmission.aiCriteriaScores[2]
+                              )}{' '}
+                              / 3 б.
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={applyAiToChecklist}
+                            className="text-xs font-semibold text-[#223A6E] hover:underline cursor-pointer"
+                          >
+                            Застосувати до чекліста
+                          </button>
+                        </div>
+                        <p className="text-[#5B6478] whitespace-pre-line leading-relaxed">
+                          {aiResult
+                            ? [
+                                aiResult.teacherSummary,
+                                ...aiResult.criteriaNotes.map(
+                                  (n, i) => `К${i + 1} (${formatScoreUa(aiResult.criteriaScores[i])} б.): ${n}`
+                                ),
+                              ].join('\n')
+                            : selectedSubmission.aiFeedback}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Teacher Interactive 3-Criterion Checklist */}
                 <div className="space-y-3">

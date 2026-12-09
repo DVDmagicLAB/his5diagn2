@@ -20,7 +20,7 @@ import {
 } from '../data/variants';
 import type { UserProfileData } from '../lib/firebase';
 
-const HERO_BANNER_SRC = '/src/assets/images/hero_historical_atlas_1796849282247.jpg';
+const HERO_BANNER_SRC = `${import.meta.env.BASE_URL}src/assets/images/hero_historical_atlas_1796849282247.jpg`;
 
 export interface ActiveDraftSummary {
   studentName: string;
