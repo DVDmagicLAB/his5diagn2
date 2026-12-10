@@ -89,6 +89,24 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+export function describeFirestoreError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? '');
+  const lower = raw.toLowerCase();
+  if (lower.includes('permission-denied') || lower.includes('missing or insufficient permissions')) {
+    return 'Сервер бази даних відхилив запис (недостатньо прав або ліміт спроб уже використано). Завантаж резервну копію JSON і передай її вчителю.';
+  }
+  if (lower.includes('unavailable') || lower.includes('network') || lower.includes('offline')) {
+    return 'Немає стабільного зв’язку з інтернетом. Натисни «Спробувати здати ще раз» або завантаж резервну копію JSON.';
+  }
+  if (lower.includes('resource-exhausted') || lower.includes('quota')) {
+    return 'Тимчасово перевищено ліміт запитів хмарної бази. Завантаж резервну копію JSON і надішли її вчителю.';
+  }
+  if (lower.includes('unauthenticated')) {
+    return 'Сесія входу Google завершилась. Завантаж резервну копію JSON, щоб не втратити відповіді.';
+  }
+  return 'Не вдалося надіслати роботу в хмарний журнал. Завантаж резервну копію JSON або збережи PDF і передай учителю.';
+}
+
 export async function testFirestoreConnection(): Promise<void> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -281,6 +299,8 @@ function parseSubmissionDoc(data: Record<string, unknown>, id: string): Submissi
     gradedBy: String(data.gradedBy ?? ''),
     submittedAt: toDate(data.submittedAt),
     gradedAt: toDate(data.gradedAt),
+    importedFromBackup: Boolean(data.importedFromBackup),
+    importNote: typeof data.importNote === 'string' ? data.importNote : '',
   };
 }
 
@@ -342,11 +362,96 @@ export async function saveStudentSubmission(params: {
     gradedBy: '',
     submittedAt: serverTimestamp(),
     gradedAt: null,
+    importedFromBackup: false,
+    importNote: '',
   };
 
   try {
-    await setDoc(doc(db, 'submissions', submissionId), payload);
+    const ref = doc(db, 'submissions', submissionId);
+    // Idempotency guard: if submission already exists (e.g., double-click or second tab), return cleanly
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      return submissionId;
+    }
+    await setDoc(ref, payload);
     return submissionId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function importBackupSubmission(params: {
+  submissionId: string;
+  studentUid: string;
+  studentName: string;
+  studentClass: string;
+  variantId: 1 | 2 | 3;
+  attemptNumber: number;
+  tabSwitchCount: number;
+  awaySeconds: number;
+  pasteAttemptCount: number;
+  durationSeconds: number;
+  autoScore: number;
+  answers: StudentAnswers;
+  questionScores: number[];
+  importNote: string;
+}): Promise<{ status: 'imported' | 'duplicate'; submissionId: string }> {
+  const path = `submissions/${params.submissionId}`;
+  const ref = doc(db, 'submissions', params.submissionId);
+
+  try {
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      return { status: 'duplicate', submissionId: params.submissionId };
+    }
+
+    const safeAuto = Math.max(0, Math.min(9, Math.round(params.autoScore * 100) / 100));
+    const payload = {
+      id: params.submissionId,
+      studentUid: params.studentUid,
+      studentName: params.studentName.trim().slice(0, 120) || 'Учень / Учениця',
+      studentClass: params.studentClass.trim().slice(0, 30) || '5 клас',
+      variantId: params.variantId,
+      attemptNumber: Math.max(1, Math.min(MAX_ATTEMPTS_CAP, Math.trunc(params.attemptNumber))),
+      tabSwitchCount: Math.max(0, Math.min(999, Math.trunc(params.tabSwitchCount))),
+      awaySeconds: Math.max(0, Math.min(2400, Math.round(params.awaySeconds))),
+      pasteAttemptCount: Math.max(0, Math.min(999, Math.trunc(params.pasteAttemptCount))),
+      durationSeconds: Math.max(0, Math.min(2400, Math.round(params.durationSeconds))),
+      autoScore: safeAuto,
+      q1to6: params.answers.q1to6.slice(0, 6).map((n) => Math.trunc(n)),
+      q7: [
+        (params.answers.q7[0] ?? '').trim().slice(0, 20),
+        (params.answers.q7[1] ?? '').trim().slice(0, 20),
+      ],
+      q8: params.answers.q8.slice(0, 4).map((n) => Math.trunc(n)),
+      q9: [
+        (params.answers.q9[0] ?? '').slice(0, 4),
+        (params.answers.q9[1] ?? '').slice(0, 4),
+        (params.answers.q9[2] ?? '').slice(0, 4),
+      ],
+      q10: [
+        (params.answers.q10[0] ?? '').trim().slice(0, 20),
+        (params.answers.q10[1] ?? '').trim().slice(0, 20),
+      ],
+      q11: params.answers.q11.slice(0, 3).map((n) => Math.trunc(n)),
+      questionScores: params.questionScores.slice(0, 11).map((n) => Number(n)),
+      q12Answer: params.answers.q12.trim().slice(0, 3000),
+      status: 'pending_q12' as const,
+      q12CriteriaScores: [0, 0, 0],
+      q12Score: 0,
+      totalScore: safeAuto,
+      teacherComment: '',
+      aiFeedback: '',
+      aiCriteriaScores: [0, 0, 0],
+      gradedBy: '',
+      submittedAt: serverTimestamp(),
+      gradedAt: null,
+      importedFromBackup: true,
+      importNote: params.importNote.trim().slice(0, 300),
+    };
+
+    await setDoc(ref, payload);
+    return { status: 'imported', submissionId: params.submissionId };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }

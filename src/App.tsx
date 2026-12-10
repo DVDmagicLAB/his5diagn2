@@ -1,6 +1,7 @@
+/* © 2026 Автор освітнього проєкту «Історичний хронотоп» (dvdaydenko@gmail.com). Усі права захищено. */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { CheckCircle2, LogIn, LogOut, X } from 'lucide-react';
+import { CheckCircle2, LogIn, LogOut, Moon, Sun, X } from 'lucide-react';
 import {
   countAnsweredQuestions,
   createEmptyAnswers,
@@ -15,7 +16,14 @@ import {
   type SubmissionRecord,
 } from './data/variants';
 import {
+  buildBackupJsonPayload,
+  downloadBackupJsonFile,
+  type SubmissionBackupPayload,
+} from './data/backupJson';
+import { LICENSE_INFO } from './data/licenseInfo';
+import {
   auth,
+  describeFirestoreError,
   ensureUserProfile,
   fetchStudentSubmissions,
   saveStudentSubmission,
@@ -27,11 +35,12 @@ import {
   type UserProfileData,
 } from './lib/firebase';
 import { StartScreen, type ActiveDraftSummary } from './components/StartScreen';
-import { TestWorkspace } from './components/TestWorkspace';
+import { TestWorkspace, type ExamFontSize } from './components/TestWorkspace';
 import { TeacherCabinet } from './components/TeacherCabinet';
 import { LicenseModal } from './components/LicenseModal';
 
 type AppView = 'start' | 'test' | 'teacher';
+type ThemeMode = 'light' | 'dark';
 
 interface StoredDraft {
   studentName: string;
@@ -61,6 +70,8 @@ function isValidOptionOrderMatrix(matrix: unknown): matrix is number[][] {
 
 const DRAFT_STORAGE_KEY = 'hist_diag2_active_draft_v1';
 const LOCAL_COMPLETED_KEY = 'hist_diag2_local_completed_v1';
+const THEME_STORAGE_KEY = 'hist_diag2_theme_v2';
+const FONT_SIZE_STORAGE_KEY = 'hist_diag2_exam_fontsize_v2';
 
 function readStoredDraft(): StoredDraft | null {
   try {
@@ -86,12 +97,58 @@ export default function App() {
   const [studentName, setStudentName] = useState('');
   const [studentClass, setStudentClass] = useState('5-А');
 
+  // Dual Theme (Light Educational default / Dark Graphite-Gold)
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  // Adaptive Exam Sheet Font Size (А- / А / А+)
+  const [examFontSize, setExamFontSize] = useState<ExamFontSize>(() => {
+    try {
+      const saved = localStorage.getItem(FONT_SIZE_STORAGE_KEY);
+      if (saved === 'sm' || saved === 'md' || saved === 'lg') return saved;
+      return 'md';
+    } catch {
+      return 'md';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FONT_SIZE_STORAGE_KEY, examFontSize);
+    } catch {
+      // Ignore
+    }
+  }, [examFontSize]);
+
   // Auth & Firebase State
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [mySubmissions, setMySubmissions] = useState<SubmissionRecord[]>([]);
   const [loadingMySubs, setLoadingMySubs] = useState(false);
+
+  // Role-based Teacher Cabinet hiding (visible before sign-in so teacher can log in; hidden for signed-in students)
+  const canAccessTeacherTab = !userProfile || userProfile.role === 'teacher';
+
+  useEffect(() => {
+    if (view === 'teacher' && !canAccessTeacherTab) {
+      setView('start');
+    }
+  }, [view, canAccessTeacherTab]);
 
   // Teacher Gradebook State
   const [teacherSubmissions, setTeacherSubmissions] = useState<SubmissionRecord[]>([]);
@@ -155,7 +212,7 @@ export default function App() {
     testFirestoreConnection();
   }, []);
 
-  // Auth readiness listener + live user profile subscription (for instant teacher retake unlocks)
+  // Auth readiness listener + live user profile subscription
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, async (firebaseUser: User | null) => {
@@ -257,7 +314,7 @@ export default function App() {
     notify('Вставка скопійованого тексту вимкнена — напиши відповідь власними словами.');
   }, [notify]);
 
-  // Tab-switch & away-time detector active ONLY during an unsubmitted exam
+  // Silent tab-switch & away-time detector active ONLY during an unsubmitted exam
   useEffect(() => {
     if (view !== 'test' || isSubmitted || !startedAt) {
       awayStartedAtRef.current = null;
@@ -266,7 +323,6 @@ export default function App() {
 
     const recordLeave = () => {
       const now = Date.now();
-      // Deduplicate simultaneous blur + visibilitychange within 800ms
       if (awayStartedAtRef.current !== null || now - lastLeaveEventRef.current < 800) {
         return;
       }
@@ -360,6 +416,48 @@ export default function App() {
     answers,
   ]);
 
+  // Download signed JSON backup at any time (active exam, cloud error fallback, or local result)
+  const handleDownloadBackupJson = useCallback(
+    (source: SubmissionBackupPayload['source']) => {
+      if (!activeVariantId) return;
+      const currentElapsed = isSubmitted
+        ? elapsedSeconds
+        : startedAt
+          ? Math.min(EXAM_DURATION_SECONDS, Math.max(0, Math.floor((Date.now() - startedAt) / 1000)))
+          : 0;
+
+      const payload = buildBackupJsonPayload({
+        studentUid: userProfile?.uid,
+        studentEmail: userProfile?.email,
+        studentName: studentName.trim() || userProfile?.displayName || 'Учень / Учениця',
+        studentClass: studentClass.trim() || '5 клас',
+        variantId: activeVariantId,
+        attemptNumber: activeAttemptNumber,
+        durationSeconds: currentElapsed,
+        answers,
+        tabSwitchCount: tabSwitchCountRef.current,
+        awaySeconds: awaySecondsRef.current,
+        pasteAttemptCount: pasteAttemptCountRef.current,
+        source,
+      });
+
+      const filename = downloadBackupJsonFile(payload);
+      notify(`Резервну копію збережено: ${filename}`);
+    },
+    [
+      activeVariantId,
+      isSubmitted,
+      elapsedSeconds,
+      startedAt,
+      userProfile,
+      studentName,
+      studentClass,
+      activeAttemptNumber,
+      answers,
+      notify,
+    ]
+  );
+
   // Submission handler (used both manually and on timer expiration)
   const submitExam = useCallback(
     async (triggeredByTimeout = false) => {
@@ -429,9 +527,7 @@ export default function App() {
           refreshMySubmissions(userProfile.uid);
         } catch (err) {
           console.error('Failed to save submission to Firestore:', err);
-          setCloudError(
-            'Не вдалося надіслати роботу в хмарний журнал. Збережіть роботу у PDF і надішліть вчителю.'
-          );
+          setCloudError(describeFirestoreError(err));
         } finally {
           setIsSavingCloud(false);
         }
@@ -451,7 +547,53 @@ export default function App() {
     ]
   );
 
-  // Uninterrupted 40-minute countdown timer (NO pause)
+  // Retry cloud submission without losing any answers
+  const handleRetryCloudSubmit = useCallback(async () => {
+    if (!userProfile?.uid || !activeVariantId || !gradedResult || !isSubmitted || savedToCloud) {
+      return;
+    }
+    setIsSavingCloud(true);
+    setCloudError(null);
+    try {
+      await saveStudentSubmission({
+        studentUid: userProfile.uid,
+        studentName: studentName.trim() || userProfile.displayName,
+        studentClass: studentClass.trim() || '5 клас',
+        variantId: activeVariantId,
+        attemptNumber: activeAttemptNumber,
+        tabSwitchCount: tabSwitchCountRef.current,
+        awaySeconds: awaySecondsRef.current,
+        pasteAttemptCount: pasteAttemptCountRef.current,
+        durationSeconds: elapsedSeconds,
+        autoScore: gradedResult.autoScore,
+        answers,
+        questionScores: gradedResult.questionScores,
+      });
+      setSavedToCloud(true);
+      refreshMySubmissions(userProfile.uid);
+      notify('Роботу успішно надіслано до хмарного журналу!');
+    } catch (err) {
+      console.error('Retry save failed:', err);
+      setCloudError(describeFirestoreError(err));
+    } finally {
+      setIsSavingCloud(false);
+    }
+  }, [
+    userProfile,
+    activeVariantId,
+    gradedResult,
+    isSubmitted,
+    savedToCloud,
+    studentName,
+    studentClass,
+    activeAttemptNumber,
+    elapsedSeconds,
+    answers,
+    refreshMySubmissions,
+    notify,
+  ]);
+
+  // Uninterrupted 40-minute countdown timer (strict, NO pause)
   useEffect(() => {
     if (view !== 'test' || isSubmitted || !startedAt) return;
 
@@ -554,7 +696,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Resume unfinished draft with original locked random variant, timestamp, option order, and integrity stats
+  // Resume unfinished draft
   const handleResumeDraft = () => {
     const draft = readStoredDraft();
     if (!draft) {
@@ -609,7 +751,7 @@ export default function App() {
         sub.q8[2] ?? 2,
         sub.q8[3] ?? 3,
       ],
-      q8Interacted: true,
+      q8Interacted: (sub.questionScores[7] ?? 0) > 0,
       q9: [sub.q9[0] ?? '', sub.q9[1] ?? '', sub.q9[2] ?? ''],
       q10: [sub.q10[0] ?? '', sub.q10[1] ?? ''],
       q11: sub.q11 ?? [],
@@ -658,31 +800,31 @@ export default function App() {
   const activeVariant = activeVariantId ? VARIANTS[activeVariantId] : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBF8F1] text-[#1E2433]">
-      {/* Strict 3-Zone Top Bar Contract (single row, gap-8, no extra subtitles/pills) */}
-      <header className="bg-white border-b border-[#E2D9C8] no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+    <div className="min-h-screen flex flex-col bg-[#F6F7FB] text-[#0F172A] dark:bg-[#0E1116] dark:text-[#F3F4F6] transition-colors">
+      {/* Strict 3-Zone Top Bar Contract (single row, role-based hiding of Teacher Cabinet) */}
+      <header className="bg-white dark:bg-[#161B22] border-b border-[#E2E8F0] dark:border-[#2B3440] no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6 sm:gap-8">
+          {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => setView('start')}
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#223A6E] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
+            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#4338CA] dark:text-[#E0A83B] whitespace-nowrap shrink-0 cursor-pointer hover:opacity-85 transition-opacity"
           >
             Історичний атлас
           </button>
 
-          {/* Zone 2: Clean Single-Line Text Nav Links */}
-          <nav className="flex items-center gap-6 text-sm font-medium">
+          {/* Zone 2: Clean Single-Line Role-Aware Navigation */}
+          <nav className="flex items-center gap-5 sm:gap-6 text-sm font-semibold">
             <button
               type="button"
               onClick={() => setView('start')}
               className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                 view === 'start'
-                  ? 'border-[#223A6E] text-[#223A6E]'
-                  : 'border-transparent text-[#5B6478] hover:text-[#1E2433]'
+                  ? 'border-[#4338CA] text-[#4338CA] dark:border-[#E0A83B] dark:text-[#E0A83B]'
+                  : 'border-transparent text-[#475569] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
               }`}
             >
-              Головна
+              Діагностика учня
             </button>
 
             {activeVariant && (
@@ -691,34 +833,36 @@ export default function App() {
                 onClick={() => setView('test')}
                 className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                   view === 'test'
-                    ? 'border-[#223A6E] text-[#223A6E]'
-                    : 'border-transparent text-[#5B6478] hover:text-[#1E2433]'
+                    ? 'border-[#4338CA] text-[#4338CA] dark:border-[#E0A83B] dark:text-[#E0A83B]'
+                    : 'border-transparent text-[#475569] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
                 }`}
               >
                 {isSubmitted ? 'Результат' : 'Поточна робота'}
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => setView('teacher')}
-              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
-                view === 'teacher'
-                  ? 'border-[#223A6E] text-[#223A6E]'
-                  : 'border-transparent text-[#5B6478] hover:text-[#1E2433]'
-              }`}
-            >
-              Кабінет учителя
-            </button>
+            {canAccessTeacherTab && (
+              <button
+                type="button"
+                onClick={() => setView('teacher')}
+                className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
+                  view === 'teacher'
+                    ? 'border-[#4338CA] text-[#4338CA] dark:border-[#E0A83B] dark:text-[#E0A83B]'
+                    : 'border-transparent text-[#475569] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+                }`}
+              >
+                Панель вчителя
+              </button>
+            )}
           </nav>
 
-          {/* Zone 3: 1 Primary Action */}
+          {/* Zone 3: 1 Primary Auth Action */}
           <div className="shrink-0">
             {userProfile ? (
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#1E2433] bg-[#FBF8F1] border border-[#D8CEBC] rounded-lg hover:bg-[#F3EDE0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F3F4F6] bg-[#F8FAFC] dark:bg-[#1C232D] border border-[#E2E8F0] dark:border-[#2B3440] rounded-lg hover:bg-[#EEF2FF] dark:hover:bg-[#252E3B] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="max-w-[110px] truncate hidden sm:inline">
@@ -731,7 +875,7 @@ export default function App() {
                 type="button"
                 disabled={authLoading}
                 onClick={handleGoogleSignIn}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#223A6E] rounded-lg hover:bg-[#1A2D57] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white dark:text-[#0E1116] bg-[#4338CA] dark:bg-[#E0A83B] rounded-lg hover:bg-[#3730A3] dark:hover:bg-[#F0B94E] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 Увійти
@@ -740,6 +884,48 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* Compact Utility Strip Below Header: Context + Light/Dark Theme Switcher */}
+      <div className="bg-[#F8FAFC] dark:bg-[#12161D] border-b border-[#E2E8F0] dark:border-[#2B3440] no-print">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-4 text-xs">
+          <span className="text-[#475569] dark:text-[#9CA3AF] truncate">
+            5 клас НУШ · Діагностувальна робота № 2 · 40 хвилин · 1 спроба
+          </span>
+
+          <div
+            role="group"
+            aria-label="Перемикач теми оформлення"
+            className="inline-flex items-center p-0.5 bg-white dark:bg-[#161B22] border border-[#E2E8F0] dark:border-[#2B3440] rounded-lg shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              aria-pressed={theme === 'light'}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                theme === 'light'
+                  ? 'bg-[#EEF2FF] text-[#4338CA]'
+                  : 'text-[#475569] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span>Світла</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              aria-pressed={theme === 'dark'}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                theme === 'dark'
+                  ? 'bg-[#1C232D] text-[#E0A83B]'
+                  : 'text-[#475569] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              <span>Темна</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Main Content */}
       <main className="flex-1">
@@ -779,6 +965,8 @@ export default function App() {
             awaySeconds={awaySeconds}
             pasteAttemptCount={pasteAttemptCount}
             q1to6OptionOrder={q1to6OptionOrder}
+            examFontSize={examFontSize}
+            onChangeExamFontSize={setExamFontSize}
             isSignedIn={Boolean(userProfile)}
             isSubmitted={isSubmitted}
             isSavingCloud={isSavingCloud}
@@ -789,11 +977,13 @@ export default function App() {
             teacherComment={viewedTeacherComment}
             submissionStatus={viewedStatus}
             onConfirmSubmit={() => submitExam(false)}
+            onRetryCloudSubmit={handleRetryCloudSubmit}
+            onDownloadBackupJson={handleDownloadBackupJson}
             onPasteBlocked={handlePasteBlocked}
           />
         )}
 
-        {view === 'teacher' && (
+        {view === 'teacher' && canAccessTeacherTab && (
           <TeacherCabinet
             userProfile={userProfile}
             authLoading={authLoading}
@@ -806,19 +996,17 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Editorial Footer with CC BY-NC-SA 4.0 License Trigger */}
-      <footer className="border-t border-[#E2D9C8] py-5 text-center text-xs text-[#5B6478] no-print">
+      {/* Quiet Editorial Footer with All Rights Reserved Notice */}
+      <footer className="border-t border-[#E2E8F0] dark:border-[#2B3440] bg-white/70 dark:bg-[#161B22]/80 py-5 text-center text-xs text-[#475569] dark:text-[#9CA3AF] no-print">
         <div className="max-w-6xl mx-auto px-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-          <span>Діагностувальна робота № 2 · Історичний час і простір · 5 клас НУШ · Опорний рік 2026</span>
-          <span aria-hidden="true">·</span>
-          <span>CC BY-NC-SA 4.0</span>
+          <span>{LICENSE_INFO.shortFooterNotice}</span>
           <span aria-hidden="true">·</span>
           <button
             type="button"
             onClick={() => setLicenseModalOpen(true)}
-            className="text-[#223A6E] font-medium hover:underline cursor-pointer"
+            className="text-[#4338CA] dark:text-[#E0A83B] font-semibold hover:underline cursor-pointer"
           >
-            Ліцензія та умови використання
+            Умови та авторське право
           </button>
         </div>
       </footer>
@@ -833,9 +1021,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#1E2433] text-white px-4 py-3 rounded-xl shadow-lg flex items-start gap-2.5 text-sm no-print"
+          className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#0F172A] dark:bg-[#1C232D] text-white border border-[#2B3440] px-4 py-3 rounded-xl shadow-lg flex items-start gap-2.5 text-sm no-print"
         >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" />
           <span className="leading-snug flex-1">{toast}</span>
           <button
             type="button"

@@ -128,6 +128,8 @@ export interface SubmissionRecord {
   gradedBy: string;
   submittedAt: Date | null;
   gradedAt: Date | null;
+  importedFromBackup?: boolean;
+  importNote?: string;
 }
 
 export const EXAM_DURATION_SECONDS = 40 * 60; // 40 minutes, uninterrupted, no pause
@@ -575,14 +577,17 @@ export function gradeAnswers(variant: VariantData, answers: StudentAnswers): Gra
   });
 
   // Q8: Chronology ordering (4 items in order: slot i corresponds to position i+1)
+  // Guarantee honest 0 points if student never interacted with Q8 (blank exam invariant)
   let q8Right = 0;
-  answers.q8.forEach((itemIndex, slotIdx) => {
-    const item = variant.q8.items[itemIndex];
-    if (item && item.correctPos === slotIdx + 1) {
-      q8Right++;
-    }
-  });
-  const q8Pts = q8Right === 4 ? 1 : q8Right >= 2 ? 0.5 : 0;
+  if (answers.q8Interacted) {
+    answers.q8.forEach((itemIndex, slotIdx) => {
+      const item = variant.q8.items[itemIndex];
+      if (item && item.correctPos === slotIdx + 1) {
+        q8Right++;
+      }
+    });
+  }
+  const q8Pts = !answers.q8Interacted ? 0 : q8Right === 4 ? 1 : q8Right >= 2 ? 0.5 : 0;
   autoScore += q8Pts;
   questionScores.push(q8Pts);
   const correctOrderText = [...variant.q8.items]
@@ -594,8 +599,9 @@ export function gradeAnswers(variant: VariantData, answers: StudentAnswers): Gra
     points: q8Pts,
     maxPoints: 1,
     status: q8Pts === 1 ? 'ok' : q8Pts > 0 ? 'partial' : 'err',
-    message:
-      q8Pts === 1
+    message: !answers.q8Interacted
+      ? `Завдання не виконано (0 б.). Правильний порядок: ${correctOrderText}`
+      : q8Pts === 1
         ? 'Хронологічна послідовність безпомилкова (+1 б.)'
         : `Набрано +${q8Pts.toString().replace('.', ',')} б. Правильний порядок: ${correctOrderText}`,
   });

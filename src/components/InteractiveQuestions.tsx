@@ -61,27 +61,27 @@ export function ChronologyDragQuestion({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B6478]">
+      <div className="flex flex-wrap items-center justify-between gap-2 exam-lead-text text-[#475569] dark:text-[#9CA3AF]">
         <span>
           Перетягуй картки подій уздовж осі часу або використовуй стрілки ↑ / ↓.
         </span>
         {!disabled && !interacted && (
-          <span className="text-[#B87A28] font-medium">
+          <span className="text-[#B45309] dark:text-[#E0A83B] font-semibold">
             Очікує впорядкування
           </span>
         )}
         {!disabled && interacted && (
-          <span className="text-[#15803D] font-medium">
+          <span className="text-[#15803D] dark:text-emerald-400 font-semibold">
             Порядок змінено
           </span>
         )}
       </div>
 
-      <div className="relative pl-9 space-y-2.5">
-        {/* Vertical ochre timeline axis */}
+      <div className="relative pl-10 space-y-2.5">
+        {/* Vertical timeline axis */}
         <div
           aria-hidden="true"
-          className="absolute left-3.5 top-5 bottom-5 w-px bg-[#B87A28]/45"
+          className="absolute left-3.5 top-5 bottom-5 w-px bg-[#4338CA]/30 dark:bg-[#E0A83B]/40"
         />
 
         {order.map((itemIndex, slotIdx) => {
@@ -108,35 +108,35 @@ export function ChronologyDragQuestion({
               onDragEnd={handleDragEnd}
               className={`relative flex items-center gap-3 p-3.5 rounded-lg border transition-all duration-150 select-none ${
                 disabled
-                  ? 'bg-[#FBF8F1]/60 border-[#E2D9C8] cursor-default'
+                  ? 'bg-[#F8FAFC] dark:bg-[#1C232D]/70 border-[#E2E8F0] dark:border-[#2B3440] cursor-default'
                   : isOver
-                    ? 'bg-[#F7EFE0] border-[#B87A28] shadow-sm -translate-y-0.5'
+                    ? 'bg-[#EEF2FF] dark:bg-[#E0A83B]/15 border-[#4338CA] dark:border-[#E0A83B] shadow-sm -translate-y-0.5'
                     : isDragging
-                      ? 'bg-[#F3EDE0] border-[#223A6E]/40 opacity-60'
-                      : 'bg-white border-[#E2D9C8] hover:border-[#223A6E]/50 cursor-grab active:cursor-grabbing'
+                      ? 'bg-[#F1F5F9] dark:bg-[#1C232D] border-[#4338CA]/40 dark:border-[#E0A83B]/40 opacity-60'
+                      : 'bg-white dark:bg-[#1C232D] border-[#E2E8F0] dark:border-[#2B3440] hover:border-[#4338CA]/55 dark:hover:border-[#E0A83B]/55 cursor-grab active:cursor-grabbing'
               }`}
             >
-              {/* Timeline node number */}
+              {/* Timeline node square tile (zero-pill) */}
               <div
                 aria-hidden="true"
-                className="absolute -left-9 w-7 h-7 rounded-full bg-[#223A6E] text-white font-mono-tabular text-xs font-semibold flex items-center justify-center ring-4 ring-white"
+                className="absolute -left-10 w-7 h-7 rounded-md bg-[#4338CA] dark:bg-[#E0A83B] text-white dark:text-[#0E1116] font-mono-tabular text-xs font-bold flex items-center justify-center ring-4 ring-white dark:ring-[#161B22]"
               >
                 {slotIdx + 1}
               </div>
 
               {!disabled && (
                 <GripVertical
-                  className="w-4 h-4 text-[#5B6478]/70 shrink-0"
+                  className="w-4 h-4 text-[#64748B] dark:text-[#9CA3AF] shrink-0"
                   aria-hidden="true"
                 />
               )}
 
               <div className="flex-1 min-w-0">
-                <p className="text-[15px] text-[#1E2433] leading-snug">
+                <p className="exam-option-text text-[#0F172A] dark:text-[#F3F4F6]">
                   {item.text}
                 </p>
                 {positionHint && (
-                  <p className="text-xs text-[#5B6478] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-[#9CA3AF] mt-0.5">
                     Позиція {slotIdx + 1} · {positionHint}
                   </p>
                 )}
@@ -149,7 +149,7 @@ export function ChronologyDragQuestion({
                     aria-label={`Перемістити вище: ${item.text}`}
                     disabled={slotIdx === 0}
                     onClick={() => moveSlot(slotIdx, slotIdx - 1)}
-                    className="w-9 h-9 flex items-center justify-center rounded-md border border-[#E2D9C8] text-[#1E2433] hover:bg-[#F3EDE0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="w-9 h-9 flex items-center justify-center rounded-md border border-[#E2E8F0] dark:border-[#2B3440] bg-[#F8FAFC] dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-[#EEF2FF] dark:hover:bg-[#2B3440] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </button>
@@ -158,7 +158,7 @@ export function ChronologyDragQuestion({
                     aria-label={`Перемістити нижче: ${item.text}`}
                     disabled={slotIdx === 3}
                     onClick={() => moveSlot(slotIdx, slotIdx + 1)}
-                    className="w-9 h-9 flex items-center justify-center rounded-md border border-[#E2D9C8] text-[#1E2433] hover:bg-[#F3EDE0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="w-9 h-9 flex items-center justify-center rounded-md border border-[#E2E8F0] dark:border-[#2B3440] bg-[#F8FAFC] dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-[#EEF2FF] dark:hover:bg-[#2B3440] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </button>
@@ -217,7 +217,7 @@ export function MatchingDragQuestion({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-[#5B6478]">
+      <p className="exam-lead-text text-[#475569] dark:text-[#9CA3AF]">
         Перетягни пояснення (А–Г) до відповідного поняття або натисни картку пояснення, а потім — потрібний слот (одне пояснення зайве).
       </p>
 
@@ -259,13 +259,13 @@ export function MatchingDragQuestion({
                 }}
                 className={`p-3.5 rounded-lg border transition-all duration-150 ${
                   isDropTarget
-                    ? 'bg-[#F7EFE0] border-[#B87A28] ring-2 ring-[#B87A28]/20'
+                    ? 'bg-[#EEF2FF] dark:bg-[#E0A83B]/15 border-[#4338CA] dark:border-[#E0A83B] ring-2 ring-[#4338CA]/20 dark:ring-[#E0A83B]/25'
                     : canTapAssign
-                      ? 'bg-[#FBF8F1] border-[#223A6E] border-dashed cursor-pointer'
-                      : 'bg-[#FBF8F1]/70 border-[#E2D9C8]'
+                      ? 'bg-[#F8FAFC] dark:bg-[#1C232D] border-[#4338CA] dark:border-[#E0A83B] border-dashed cursor-pointer'
+                      : 'bg-[#F8FAFC] dark:bg-[#1C232D]/70 border-[#E2E8F0] dark:border-[#2B3440]'
                 }`}
               >
-                <div className="text-sm font-semibold text-[#1E2433] mb-2">
+                <div className="exam-option-text font-semibold text-[#0F172A] dark:text-[#F3F4F6] mb-2">
                   {term}
                 </div>
 
@@ -282,9 +282,9 @@ export function MatchingDragQuestion({
                       setDraggingCode(null);
                       setOverTermIdx(null);
                     }}
-                    className="flex items-start justify-between gap-2.5 p-2.5 rounded-md bg-white border border-[#223A6E]/30 text-sm text-[#1E2433]"
+                    className="flex items-start justify-between gap-2.5 p-2.5 rounded-md bg-white dark:bg-[#161B22] border border-[#4338CA]/35 dark:border-[#E0A83B]/45 exam-option-text text-[#0F172A] dark:text-[#F3F4F6]"
                   >
-                    <span className="leading-snug">{assignedDef.text}</span>
+                    <span>{assignedDef.text}</span>
                     {!disabled && (
                       <button
                         type="button"
@@ -293,14 +293,14 @@ export function MatchingDragQuestion({
                           e.stopPropagation();
                           clearTermSlot(termIdx);
                         }}
-                        className="w-7 h-7 flex items-center justify-center rounded text-[#5B6478] hover:text-[#B91C1C] hover:bg-[#B91C1C]/10 shrink-0 transition-colors cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center rounded text-[#475569] dark:text-[#9CA3AF] hover:text-[#DC2626] dark:hover:text-red-400 hover:bg-[#DC2626]/10 shrink-0 transition-colors cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div className="py-2.5 px-3 rounded-md border border-dashed border-[#CBBFA8] text-xs text-[#5B6478]">
+                  <div className="py-2.5 px-3 rounded-md border border-dashed border-[#CBD5E1] dark:border-[#374151] text-xs text-[#475569] dark:text-[#9CA3AF]">
                     {canTapAssign
                       ? `Натисни сюди, щоб прикріпити варіант ${selectedDefCode}`
                       : 'Перетягни сюди картку пояснення'}
@@ -313,11 +313,11 @@ export function MatchingDragQuestion({
 
         {/* Right: Pool of unassigned definitions */}
         <div className="lg:col-span-5 space-y-2.5">
-          <div className="text-xs font-semibold text-[#5B6478]">
+          <div className="text-xs font-semibold text-[#475569] dark:text-[#9CA3AF]">
             Доступні пояснення ({availableDefs.length} із 4):
           </div>
           {availableDefs.length === 0 ? (
-            <div className="p-4 rounded-lg border border-dashed border-[#E2D9C8] text-xs text-[#5B6478]">
+            <div className="p-4 rounded-lg border border-dashed border-[#E2E8F0] dark:border-[#2B3440] text-xs text-[#475569] dark:text-[#9CA3AF]">
               Усі доступні пояснення використано.
             </div>
           ) : (
@@ -341,23 +341,25 @@ export function MatchingDragQuestion({
                     if (disabled) return;
                     setSelectedDefCode(isSelected ? null : def.code);
                   }}
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border text-sm transition-all duration-150 select-none ${
+                  className={`flex items-start gap-2.5 p-3 rounded-lg border exam-option-text transition-all duration-150 select-none ${
                     disabled
-                      ? 'bg-[#FBF8F1]/60 border-[#E2D9C8] text-[#5B6478]'
+                      ? 'bg-[#F8FAFC] dark:bg-[#1C232D]/60 border-[#E2E8F0] dark:border-[#2B3440] text-[#475569] dark:text-[#9CA3AF]'
                       : isSelected
-                        ? 'bg-[#223A6E] text-white border-[#223A6E] shadow-sm cursor-pointer'
-                        : 'bg-white border-[#E2D9C8] text-[#1E2433] hover:border-[#223A6E]/50 cursor-grab active:cursor-grabbing'
+                        ? 'bg-[#4338CA] dark:bg-[#E0A83B] text-white dark:text-[#0E1116] border-[#4338CA] dark:border-[#E0A83B] shadow-sm cursor-pointer'
+                        : 'bg-white dark:bg-[#1C232D] border-[#E2E8F0] dark:border-[#2B3440] text-[#0F172A] dark:text-[#F3F4F6] hover:border-[#4338CA]/55 dark:hover:border-[#E0A83B]/55 cursor-grab active:cursor-grabbing'
                   }`}
                 >
                   {!disabled && (
                     <GripVertical
-                      className={`w-4 h-4 mt-0.5 shrink-0 ${
-                        isSelected ? 'text-white/80' : 'text-[#5B6478]/70'
+                      className={`w-4 h-4 mt-1 shrink-0 ${
+                        isSelected
+                          ? 'text-white/80 dark:text-[#0E1116]/75'
+                          : 'text-[#64748B] dark:text-[#9CA3AF]'
                       }`}
                       aria-hidden="true"
                     />
                   )}
-                  <span className="leading-snug">{def.text}</span>
+                  <span>{def.text}</span>
                 </div>
               );
             })

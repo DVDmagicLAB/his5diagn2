@@ -29,7 +29,9 @@ service cloud.firestore {
     }
 
     function isBootstrappedTeacher() {
-      return isVerifiedUser() && request.auth.token.email == 'dvdaydenko@gmail.com';
+      return isVerifiedUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'dvdaydenko@gmail.com';
     }
 
     function isTeacher() {
@@ -77,7 +79,7 @@ service cloud.firestore {
           'durationSeconds', 'autoScore', 'q1to6', 'q7', 'q8', 'q9', 'q10', 'q11',
           'questionScores', 'q12Answer', 'status', 'q12CriteriaScores', 'q12Score',
           'totalScore', 'teacherComment', 'aiFeedback', 'aiCriteriaScores',
-          'gradedBy', 'submittedAt', 'gradedAt'
+          'gradedBy', 'submittedAt', 'gradedAt', 'importedFromBackup', 'importNote'
         ])
         && isValidId(data.id)
         && data.id == submissionId
@@ -89,6 +91,8 @@ service cloud.firestore {
         && (!('tabSwitchCount' in data) || (data.tabSwitchCount is int && data.tabSwitchCount >= 0 && data.tabSwitchCount <= 999))
         && (!('awaySeconds' in data) || (data.awaySeconds is int && data.awaySeconds >= 0 && data.awaySeconds <= 2400))
         && (!('pasteAttemptCount' in data) || (data.pasteAttemptCount is int && data.pasteAttemptCount >= 0 && data.pasteAttemptCount <= 999))
+        && (!('importedFromBackup' in data) || data.importedFromBackup is bool)
+        && (!('importNote' in data) || (data.importNote is string && data.importNote.size() <= 300))
         && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 2400
         && data.autoScore is number && data.autoScore >= 0 && data.autoScore <= 9
         && data.q1to6 is list && data.q1to6.size() == 6 && data.q1to6[0] is int
@@ -163,9 +167,22 @@ service cloud.firestore {
         && isValidId(submissionId)
         && isValidSubmission(incoming(), submissionId)
         && incoming().keys().hasAll(['attemptNumber', 'tabSwitchCount', 'awaySeconds', 'pasteAttemptCount'])
-        && incoming().studentUid == request.auth.uid
-        && submissionId == 'sub_' + request.auth.uid + '_a' + string(incoming().attemptNumber)
-        && incoming().attemptNumber <= allowedAttemptsFor(request.auth.uid)
+        && (
+          // Path A: Student submitting their own exam attempt
+          (
+            incoming().studentUid == request.auth.uid
+            && submissionId == 'sub_' + request.auth.uid + '_a' + string(incoming().attemptNumber)
+            && incoming().attemptNumber <= allowedAttemptsFor(request.auth.uid)
+            && (!('importedFromBackup' in incoming()) || incoming().importedFromBackup == false)
+          ) ||
+          // Path B: Teacher importing a student's offline JSON backup copy
+          (
+            isTeacher()
+            && incoming().importedFromBackup == true
+            && ('importNote' in incoming())
+            && submissionId.matches('^(sub_|backup_)[a-zA-Z0-9_\\-]+$')
+          )
+        )
         && incoming().submittedAt == request.time
         && incoming().status == 'pending_q12'
         && incoming().q12Score == 0
@@ -193,6 +210,8 @@ service cloud.firestore {
         && (!('tabSwitchCount' in existing()) || incoming().tabSwitchCount == existing().tabSwitchCount)
         && (!('awaySeconds' in existing()) || incoming().awaySeconds == existing().awaySeconds)
         && (!('pasteAttemptCount' in existing()) || incoming().pasteAttemptCount == existing().pasteAttemptCount)
+        && (!('importedFromBackup' in existing()) || incoming().importedFromBackup == existing().importedFromBackup)
+        && (!('importNote' in existing()) || incoming().importNote == existing().importNote)
         && isTeacher()
         && (
           // Action 1: Save AI pre-evaluation suggestion

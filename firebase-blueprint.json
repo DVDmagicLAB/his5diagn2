@@ -145,6 +145,15 @@
         "gradedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "importedFromBackup": {
+          "type": "boolean",
+          "description": "True when imported by a teacher from a student's offline JSON backup file."
+        },
+        "importNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Audit note describing JSON backup import status and checksum verification."
         }
       },
       "required": [
