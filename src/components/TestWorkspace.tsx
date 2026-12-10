@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   CloudCheck,
-  Copy,
   FileWarning,
   Info,
   Printer,
   Send,
+  ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import {
-  buildTextReport,
   countAnsweredQuestions,
   formatDuration,
   formatScoreUa,
@@ -41,6 +41,7 @@ interface TestWorkspaceProps {
   awaySeconds: number;
   pasteAttemptCount: number;
   q1to6OptionOrder: number[][];
+  isSignedIn: boolean;
   isSubmitted: boolean;
   isSavingCloud: boolean;
   savedToCloud: boolean;
@@ -51,7 +52,6 @@ interface TestWorkspaceProps {
   submissionStatus?: 'pending_q12' | 'graded';
   onConfirmSubmit: () => void;
   onPasteBlocked: () => void;
-  onNotify: (message: string) => void;
 }
 
 export function TestWorkspace({
@@ -67,6 +67,7 @@ export function TestWorkspace({
   awaySeconds,
   pasteAttemptCount,
   q1to6OptionOrder,
+  isSignedIn,
   isSubmitted,
   isSavingCloud,
   savedToCloud,
@@ -77,7 +78,6 @@ export function TestWorkspace({
   submissionStatus,
   onConfirmSubmit,
   onPasteBlocked,
-  onNotify,
 }: TestWorkspaceProps) {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [q11LimitWarning, setQ11LimitWarning] = useState(false);
@@ -123,28 +123,9 @@ export function TestWorkspace({
     }
   };
 
-  const handleCopyReport = async () => {
-    if (!gradedResult) return;
-    const text = buildTextReport({
-      studentName,
-      studentClass,
-      variantName: variant.name,
-      autoScore: gradedResult.autoScore,
-      q12Answer: answers.q12,
-      q12Score: teacherScoreQ12,
-      status: submissionStatus,
-      attemptNumber,
-      tabSwitchCount,
-      awaySeconds,
-      pasteAttemptCount,
-    });
-    try {
-      await navigator.clipboard.writeText(text);
-      onNotify('Звіт скопійовано — його можна вставити в Google Classroom або надіслати вчителю.');
-    } catch {
-      onNotify('Не вдалося скопіювати автоматично. Скористайтесь кнопкою «Друк / Зберегти PDF».');
-    }
-  };
+  const isPrintDisabled = isSignedIn && (savedToCloud || isSavingCloud);
+  const showLocalIntegrityBlock = isSubmitted && (!isSignedIn || Boolean(cloudError));
+  const hasIntegrityFlags = tabSwitchCount > 0 || pasteAttemptCount > 0;
 
   const getFeedback = (qNum: number) =>
     gradedResult?.feedback.find((f) => f.questionNum === qNum);
@@ -231,20 +212,54 @@ export function TestWorkspace({
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        {/* Print Header */}
-        <div className="hidden print-only border-b border-black pb-3 mb-4">
+        {/* Print Header (monochrome PDF header with integrity block when submitted without cloud auth) */}
+        <div className="hidden print-only border-b border-black pb-3 mb-4 space-y-2">
           <h1 className="font-display text-xl font-bold">
             Діагностувальна робота № 2: Історичний час і простір (5 клас НУШ)
           </h1>
-          <p className="text-sm mt-1">
+          <p className="text-sm">
             Учень / Учениця: <strong>{studentName}</strong> ({studentClass}) ·{' '}
             <strong>{variant.name}</strong>
+            {isSubmitted && (
+              <>
+                {' '}· Спроба № {attemptNumber} · Час виконання: {formatDuration(elapsedSeconds)}
+              </>
+            )}
           </p>
+          {isSubmitted && gradedResult && (
+            <p className="text-sm font-semibold">
+              Автоматичний результат (завд. 1–11): {formatScoreUa(gradedResult.autoScore)} із 9 б.
+              {submissionStatus === 'graded' && typeof teacherScoreQ12 === 'number'
+                ? ` · Завдання № 12: ${formatScoreUa(teacherScoreQ12)} / 3 б. · Разом: ${formatScoreUa(gradedResult.autoScore + teacherScoreQ12)} / 12 б.`
+                : ' · Завдання № 12 (до 3 б.): очікує перевірки вчителя.'}
+            </p>
+          )}
+          {teacherComment && (
+            <p className="text-xs">
+              <strong>Коментар учителя:</strong> {teacherComment}
+            </p>
+          )}
+          {showLocalIntegrityBlock && (
+            <div className="border border-black rounded p-2.5 text-xs space-y-1">
+              <p className="font-bold">
+                Контроль академічної доброчесності (
+                {isSignedIn
+                  ? 'резервний PDF через збій хмарного журналу'
+                  : 'роботу виконано без авторизації Google'}
+                ):
+              </p>
+              <p className="font-mono-tabular">
+                Виходи з вкладки: <strong>{tabSwitchCount}</strong> · Час поза вкладкою:{' '}
+                <strong>{formatDuration(awaySeconds)}</strong> · Спроби вставки у № 12:{' '}
+                <strong>{pasteAttemptCount}</strong>
+              </p>
+            </div>
+          )}
         </div>
 
-        {/* Results Banner (when submitted) — NO "Нова спроба" button! */}
+        {/* Results Banner (when submitted) — NO "Нова спроба" and NO "Скопіювати звіт" buttons */}
         {isSubmitted && gradedResult && (
-          <section className="bg-[#223A6E] text-white rounded-xl p-6 sm:p-8 space-y-5">
+          <section className="bg-[#223A6E] text-white rounded-xl p-6 sm:p-8 space-y-5 no-print">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-1.5">
                 <p className="text-xs text-white/75 tracking-wide">
@@ -265,22 +280,68 @@ export function TestWorkspace({
               <div className="flex flex-wrap items-center gap-2.5 no-print shrink-0">
                 <button
                   type="button"
-                  onClick={handleCopyReport}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-[#223A6E] text-sm font-semibold rounded-lg hover:bg-[#F3EDE0] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Copy className="w-4 h-4" />
-                  Скопіювати звіт для вчителя
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/15 text-white border border-white/30 text-sm font-semibold rounded-lg hover:bg-white/25 transition-colors cursor-pointer whitespace-nowrap"
+                  disabled={isPrintDisabled}
+                  title={
+                    isPrintDisabled
+                      ? 'Роботу вже надіслано в хмарний журнал — збереження PDF вимкнено'
+                      : 'Роздрукувати або зберегти роботу у PDF'
+                  }
+                  onClick={() => {
+                    if (!isPrintDisabled) window.print();
+                  }}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg border transition-colors whitespace-nowrap ${
+                    isPrintDisabled
+                      ? 'bg-white/10 text-white/45 border-white/15 cursor-not-allowed'
+                      : 'bg-white text-[#223A6E] border-white hover:bg-[#F3EDE0] cursor-pointer'
+                  }`}
                 >
                   <Printer className="w-4 h-4" />
                   Друк / Зберегти PDF
                 </button>
               </div>
             </div>
+
+            {showLocalIntegrityBlock && (
+              <div className="bg-white/10 border border-white/20 rounded-lg p-4 space-y-2 no-print">
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  {hasIntegrityFlags ? (
+                    <>
+                      <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" />
+                      <span className="text-amber-200">
+                        Контроль академічної доброчесності (локальний режим)
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+                      <span className="text-emerald-200">
+                        Контроль академічної доброчесності (локальний режим)
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+                  <div className="bg-white/10 rounded-md px-3 py-2">
+                    <p className="text-white/70">Виходи з вкладки</p>
+                    <p className="font-mono-tabular text-sm font-bold text-white mt-0.5">
+                      {tabSwitchCount}
+                    </p>
+                  </div>
+                  <div className="bg-white/10 rounded-md px-3 py-2">
+                    <p className="text-white/70">Час поза вкладкою</p>
+                    <p className="font-mono-tabular text-sm font-bold text-white mt-0.5">
+                      {formatDuration(awaySeconds)}
+                    </p>
+                  </div>
+                  <div className="bg-white/10 rounded-md px-3 py-2">
+                    <p className="text-white/70">Спроби вставки у № 12</p>
+                    <p className="font-mono-tabular text-sm font-bold text-white mt-0.5">
+                      {pasteAttemptCount}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {teacherComment && (
               <div className="bg-white/10 border border-white/20 rounded-lg p-3.5 text-sm">
@@ -294,7 +355,7 @@ export function TestWorkspace({
               ) : savedToCloud ? (
                 <span className="inline-flex items-center gap-1.5 text-emerald-200 font-medium">
                   <CloudCheck className="w-4 h-4" />
-                  Роботу збережено у хмарному журналі класу для перевірки вчителем.
+                  Роботу збережено у хмарному журналі класу для перевірки вчителем (кнопка PDF неактивна).
                 </span>
               ) : cloudError ? (
                 <span className="inline-flex items-center gap-1.5 text-amber-200">
@@ -304,7 +365,7 @@ export function TestWorkspace({
               ) : (
                 <span className="inline-flex items-center gap-1.5">
                   <Info className="w-4 h-4" />
-                  Роботу виконано в локальному режимі — надішли скопійований звіт або PDF учителю.
+                  Роботу виконано без входу в Google — збережи результат у PDF (з показниками доброчесності) і надішли вчителю.
                 </span>
               )}
             </div>

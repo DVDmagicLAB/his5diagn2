@@ -430,7 +430,7 @@ export default function App() {
         } catch (err) {
           console.error('Failed to save submission to Firestore:', err);
           setCloudError(
-            'Не вдалося надіслати роботу в хмарний журнал. Скопіюйте текстовий звіт або збережіть PDF.'
+            'Не вдалося надіслати роботу в хмарний журнал. Збережіть роботу у PDF і надішліть вчителю.'
           );
         } finally {
           setIsSavingCloud(false);
@@ -779,6 +779,7 @@ export default function App() {
             awaySeconds={awaySeconds}
             pasteAttemptCount={pasteAttemptCount}
             q1to6OptionOrder={q1to6OptionOrder}
+            isSignedIn={Boolean(userProfile)}
             isSubmitted={isSubmitted}
             isSavingCloud={isSavingCloud}
             savedToCloud={savedToCloud}
@@ -789,7 +790,6 @@ export default function App() {
             submissionStatus={viewedStatus}
             onConfirmSubmit={() => submitExam(false)}
             onPasteBlocked={handlePasteBlocked}
-            onNotify={notify}
           />
         )}
 
