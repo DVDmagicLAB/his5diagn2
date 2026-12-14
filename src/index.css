@@ -111,9 +111,67 @@
 
   html,
   html.dark,
-  body {
+  body,
+  html.dark body {
     background: #ffffff !important;
     color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Force monochrome high-contrast layout even if Dark Mode is enabled */
+  html.dark *,
+  * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html.dark main,
+  html.dark section,
+  html.dark article,
+  html.dark div,
+  html.dark table,
+  html.dark thead,
+  html.dark tbody,
+  html.dark tr,
+  html.dark th,
+  html.dark td,
+  html.dark label,
+  html.dark input,
+  html.dark textarea,
+  section,
+  article {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  html.dark h1,
+  html.dark h2,
+  html.dark h3,
+  html.dark p,
+  html.dark span,
+  html.dark strong,
+  html.dark em,
+  html.dark li,
+  html.dark label,
+  html.dark td,
+  html.dark th,
+  html.dark input,
+  html.dark textarea {
+    color: #000000 !important;
+  }
+
+  html.dark section,
+  html.dark article,
+  html.dark table,
+  html.dark th,
+  html.dark td,
+  html.dark input,
+  html.dark textarea,
+  html.dark .border,
+  html.dark .border-b,
+  html.dark .border-t {
+    border-color: #334155 !important;
   }
 
   .no-print {

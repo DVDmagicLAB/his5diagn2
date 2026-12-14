@@ -45,6 +45,8 @@ interface StartScreenProps {
   mySubmissions: SubmissionRecord[];
   loadingSubmissions: boolean;
   onViewSubmission: (sub: SubmissionRecord) => void;
+  hasLocalGuestResult: boolean;
+  onViewLocalGuestResult: () => void;
   isLockedByAttemptLimit: boolean;
   usedAttemptsCount: number;
   maxAttemptsAllowed: number;
@@ -65,6 +67,8 @@ export function StartScreen({
   mySubmissions,
   loadingSubmissions,
   onViewSubmission,
+  hasLocalGuestResult,
+  onViewLocalGuestResult,
   isLockedByAttemptLimit,
   usedAttemptsCount,
   maxAttemptsAllowed,
@@ -270,7 +274,7 @@ export function StartScreen({
                     </p>
                   </div>
                 </div>
-                {mySubmissions[0] && (
+                {mySubmissions[0] ? (
                   <button
                     type="button"
                     onClick={() => onViewSubmission(mySubmissions[0])}
@@ -279,7 +283,16 @@ export function StartScreen({
                     Переглянути мій результат
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                )}
+                ) : hasLocalGuestResult ? (
+                  <button
+                    type="button"
+                    onClick={onViewLocalGuestResult}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#4338CA] dark:bg-[#E0A83B] text-white dark:text-[#0E1116] text-sm font-semibold rounded-lg hover:bg-[#3730A3] dark:hover:bg-[#F0B94E] transition-colors cursor-pointer"
+                  >
+                    Переглянути мій результат (PDF / JSON)
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : null}
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">

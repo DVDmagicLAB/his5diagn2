@@ -231,14 +231,22 @@ export async function grantStudentRetake(
   highestSubmittedAttempt: number
 ): Promise<number> {
   const path = `users/${studentUid}`;
+  const ref = doc(db, 'users', studentUid);
+  let snap;
   try {
-    const ref = doc(db, 'users', studentUid);
-    const snap = await getDoc(ref);
-    const currentMax = snap.exists() ? normalizeMaxAttempts(snap.data().maxAttempts) : 1;
-    const nextMax = Math.min(
-      MAX_ATTEMPTS_CAP,
-      Math.max(currentMax + 1, highestSubmittedAttempt + 1)
-    );
+    snap = await getDoc(ref);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+  if (!snap.exists()) {
+    throw new Error('Профіль цього учня ще не створено в базі (учень має хоча б раз увійти через Google).');
+  }
+  const currentMax = normalizeMaxAttempts(snap.data().maxAttempts);
+  const nextMax = Math.min(
+    MAX_ATTEMPTS_CAP,
+    Math.max(currentMax + 1, highestSubmittedAttempt + 1)
+  );
+  try {
     await updateDoc(ref, { maxAttempts: nextMax });
     return nextMax;
   } catch (error) {

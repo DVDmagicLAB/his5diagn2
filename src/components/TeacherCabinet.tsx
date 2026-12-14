@@ -171,7 +171,11 @@ export function TeacherCabinet({
         `Перездачу для ${selectedSubmission.studentName} дозволено (доступно спроб: ${nextMax}).`
       );
     } catch (err) {
-      onNotify(`Не вдалося дозволити перездачу: ${describeFirestoreError(err)}`);
+      const msg =
+        err instanceof Error && err.message.startsWith('Профіль')
+          ? err.message
+          : describeFirestoreError(err);
+      onNotify(`Не вдалося дозволити перездачу: ${msg}`);
     } finally {
       setGrantingRetake(false);
     }
@@ -212,9 +216,20 @@ export function TeacherCabinet({
     };
 
     for (const file of files) {
+      let parsed;
       try {
         const rawText = await file.text();
-        const parsed = parseAndValidateBackupJson(rawText);
+        parsed = parseAndValidateBackupJson(rawText);
+      } catch (parseErr) {
+        const reason =
+          parseErr instanceof Error
+            ? parseErr.message
+            : 'Некоректний формат резервного JSON-файлу.';
+        summary.errors.push(`${file.name}: ${reason}`);
+        continue;
+      }
+
+      try {
         if (!parsed.checksumValid) {
           summary.checksumWarnings += 1;
         }
@@ -247,11 +262,7 @@ export function TeacherCabinet({
           summary.duplicates += 1;
         }
       } catch (err) {
-        const reason =
-          err instanceof Error
-            ? describeFirestoreError(err)
-            : 'Невідома помилка під час читання файлу.';
-        summary.errors.push(`${file.name}: ${reason}`);
+        summary.errors.push(`${file.name}: ${describeFirestoreError(err)}`);
       }
     }
 

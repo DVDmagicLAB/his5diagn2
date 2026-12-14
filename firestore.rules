@@ -158,7 +158,11 @@ service cloud.firestore {
     match /submissions/{submissionId} {
       allow get: if isVerifiedUser()
         && isValidId(submissionId)
-        && (existing().studentUid == request.auth.uid || isTeacher());
+        && (
+          isTeacher()
+          || (resource == null && submissionId.matches('^sub_' + request.auth.uid + '_a[1-5]$'))
+          || (resource != null && existing().studentUid == request.auth.uid)
+        );
 
       allow list: if isVerifiedUser()
         && (resource.data.studentUid == request.auth.uid || isTeacher());

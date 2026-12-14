@@ -43,6 +43,7 @@ type AppView = 'start' | 'test' | 'teacher';
 type ThemeMode = 'light' | 'dark';
 
 interface StoredDraft {
+  ownerKey?: string;
   studentName: string;
   studentClass: string;
   variantId: 1 | 2 | 3;
@@ -51,6 +52,19 @@ interface StoredDraft {
   tabSwitchCount: number;
   awaySeconds: number;
   pasteAttemptCount?: number;
+  q1to6OptionOrder?: number[][];
+  answers: StudentAnswers;
+}
+
+interface StoredGuestResult {
+  studentName: string;
+  studentClass: string;
+  variantId: 1 | 2 | 3;
+  attemptNumber: number;
+  durationSeconds: number;
+  tabSwitchCount: number;
+  awaySeconds: number;
+  pasteAttemptCount: number;
   q1to6OptionOrder?: number[][];
   answers: StudentAnswers;
 }
@@ -70,6 +84,7 @@ function isValidOptionOrderMatrix(matrix: unknown): matrix is number[][] {
 
 const DRAFT_STORAGE_KEY = 'hist_diag2_active_draft_v1';
 const LOCAL_COMPLETED_KEY = 'hist_diag2_local_completed_v1';
+const LOCAL_GUEST_RESULT_KEY = 'hist_diag2_local_guest_result_v1';
 const THEME_STORAGE_KEY = 'hist_diag2_theme_v2';
 const FONT_SIZE_STORAGE_KEY = 'hist_diag2_exam_fontsize_v2';
 
@@ -84,6 +99,20 @@ function readStoredDraft(): StoredDraft | null {
       typeof parsed.startedAt !== 'number' ||
       !parsed.answers
     ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredGuestResult(): StoredGuestResult | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_GUEST_RESULT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredGuestResult;
+    if (!parsed || ![1, 2, 3].includes(parsed.variantId) || !parsed.answers) {
       return null;
     }
     return parsed;
@@ -174,6 +203,9 @@ export default function App() {
       return false;
     }
   });
+  const [localGuestResult, setLocalGuestResult] = useState<StoredGuestResult | null>(() =>
+    readStoredGuestResult()
+  );
   const [answers, setAnswers] = useState<StudentAnswers>(createEmptyAnswers);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [gradedResult, setGradedResult] = useState<GradedResult | null>(null);
@@ -384,6 +416,7 @@ export default function App() {
   useEffect(() => {
     if (view !== 'test' || isSubmitted || !activeVariantId || !startedAt) return;
     const draft: StoredDraft = {
+      ownerKey: userProfile?.uid || 'guest',
       studentName: studentName.trim() || 'Учень / Учениця',
       studentClass: studentClass.trim() || '5 клас',
       variantId: activeVariantId,
@@ -407,6 +440,7 @@ export default function App() {
     activeVariantId,
     activeAttemptNumber,
     startedAt,
+    userProfile?.uid,
     studentName,
     studentClass,
     tabSwitchCount,
@@ -492,8 +526,22 @@ export default function App() {
       try {
         localStorage.removeItem(DRAFT_STORAGE_KEY);
         if (!userProfile?.uid) {
+          const guestSnapshot: StoredGuestResult = {
+            studentName: studentName.trim() || 'Учень / Учениця',
+            studentClass: studentClass.trim() || '5 клас',
+            variantId: activeVariantId,
+            attemptNumber: activeAttemptNumber,
+            durationSeconds: usedSec,
+            tabSwitchCount: finalTabSwitches,
+            awaySeconds: finalAwaySec,
+            pasteAttemptCount: pasteAttemptCountRef.current,
+            q1to6OptionOrder,
+            answers,
+          };
           localStorage.setItem(LOCAL_COMPLETED_KEY, 'true');
+          localStorage.setItem(LOCAL_GUEST_RESULT_KEY, JSON.stringify(guestSnapshot));
           setLocalCompletedOnce(true);
+          setLocalGuestResult(guestSnapshot);
         }
       } catch {
         // Ignore
@@ -543,6 +591,7 @@ export default function App() {
       studentName,
       studentClass,
       notify,
+      q1to6OptionOrder,
       refreshMySubmissions,
     ]
   );
@@ -751,7 +800,8 @@ export default function App() {
         sub.q8[2] ?? 2,
         sub.q8[3] ?? 3,
       ],
-      q8Interacted: (sub.questionScores[7] ?? 0) > 0,
+      q8Interacted:
+        (sub.questionScores[7] ?? 0) > 0 || !sub.q8.every((val, idx) => val === idx),
       q9: [sub.q9[0] ?? '', sub.q9[1] ?? '', sub.q9[2] ?? ''],
       q10: [sub.q10[0] ?? '', sub.q10[1] ?? ''],
       q11: sub.q11 ?? [],
@@ -783,8 +833,48 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Reopen locally completed guest result (read-only) so PDF/JSON can still be exported after refresh
+  const handleViewLocalGuestResult = () => {
+    const snapshot = localGuestResult ?? readStoredGuestResult();
+    if (!snapshot) return;
+    const variant = VARIANTS[snapshot.variantId];
+    const result = gradeAnswers(variant, snapshot.answers);
+    const restoredOptionOrder = isValidOptionOrderMatrix(snapshot.q1to6OptionOrder)
+      ? snapshot.q1to6OptionOrder
+      : DEFAULT_Q1TO6_OPTION_ORDER.map((row) => [...row]);
+
+    setStudentName(snapshot.studentName);
+    setStudentClass(snapshot.studentClass);
+    setActiveVariantId(snapshot.variantId);
+    setActiveAttemptNumber(snapshot.attemptNumber);
+    setStartedAt(null);
+    setElapsedSeconds(snapshot.durationSeconds);
+    setTabSwitchCount(snapshot.tabSwitchCount);
+    setAwaySeconds(snapshot.awaySeconds);
+    setPasteAttemptCount(snapshot.pasteAttemptCount);
+    tabSwitchCountRef.current = snapshot.tabSwitchCount;
+    awaySecondsRef.current = snapshot.awaySeconds;
+    pasteAttemptCountRef.current = snapshot.pasteAttemptCount;
+    setQ1to6OptionOrder(restoredOptionOrder);
+    setAnswers(snapshot.answers);
+    setIsSubmitted(true);
+    setGradedResult(result);
+    setSavedToCloud(false);
+    setCloudError(null);
+    setViewedStatus('pending_q12');
+    setViewedTeacherScoreQ12(undefined);
+    setViewedTeacherComment(undefined);
+    setView('test');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const currentOwnerKey = userProfile?.uid || 'guest';
+
   const activeDraftSummary: ActiveDraftSummary | null = useMemo(() => {
-    if (!draftSnapshot) return null;
+    if (!draftSnapshot || isLockedByAttemptLimit) return null;
+    if (draftSnapshot.ownerKey && draftSnapshot.ownerKey !== currentOwnerKey) {
+      return null;
+    }
     const elapsed = Math.floor((Date.now() - draftSnapshot.startedAt) / 1000);
     const left = EXAM_DURATION_SECONDS - elapsed;
     if (left <= 0) return null;
@@ -795,7 +885,7 @@ export default function App() {
       remainingSeconds: left,
       answeredCount: countAnsweredQuestions(draftSnapshot.answers),
     };
-  }, [draftSnapshot]);
+  }, [draftSnapshot, isLockedByAttemptLimit, currentOwnerKey]);
 
   const activeVariant = activeVariantId ? VARIANTS[activeVariantId] : null;
 
@@ -944,6 +1034,8 @@ export default function App() {
             mySubmissions={mySubmissions}
             loadingSubmissions={loadingMySubs}
             onViewSubmission={handleViewPastSubmission}
+            hasLocalGuestResult={Boolean(!userProfile && localGuestResult)}
+            onViewLocalGuestResult={handleViewLocalGuestResult}
             isLockedByAttemptLimit={isLockedByAttemptLimit}
             usedAttemptsCount={usedAttemptsCount}
             maxAttemptsAllowed={maxAttemptsAllowed}
