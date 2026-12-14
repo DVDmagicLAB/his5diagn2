@@ -746,6 +746,7 @@ export function TestWorkspace({
                       inputMode="numeric"
                       disabled={isSubmitted}
                       value={answers.q10[i]}
+                      onWheel={(e) => e.currentTarget.blur()}
                       onChange={(e) => {
                         const next: [string, string] = [...answers.q10];
                         next[i] = e.target.value.slice(0, 20);

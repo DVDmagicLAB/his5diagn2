@@ -223,6 +223,7 @@ export default function App() {
   const tabSwitchCountRef = useRef<number>(0);
   const awaySecondsRef = useRef<number>(0);
   const pasteAttemptCountRef = useRef<number>(0);
+  const submittingLockRef = useRef<boolean>(false);
 
   // Saved unfinished draft summary for Start screen
   const [draftSnapshot, setDraftSnapshot] = useState<StoredDraft | null>(() => readStoredDraft());
@@ -495,7 +496,8 @@ export default function App() {
   // Submission handler (used both manually and on timer expiration)
   const submitExam = useCallback(
     async (triggeredByTimeout = false) => {
-      if (!activeVariantId || isSubmitted) return;
+      if (!activeVariantId || isSubmitted || submittingLockRef.current) return;
+      submittingLockRef.current = true;
       const variant = VARIANTS[activeVariantId];
       const result = gradeAnswers(variant, answers);
       const usedSec = startedAt
@@ -678,7 +680,28 @@ export default function App() {
   const handleSignOut = async () => {
     try {
       await signOutUser();
-      if (view === 'teacher') setView('start');
+      submittingLockRef.current = false;
+      awayStartedAtRef.current = null;
+      tabSwitchCountRef.current = 0;
+      awaySecondsRef.current = 0;
+      pasteAttemptCountRef.current = 0;
+      setActiveVariantId(null);
+      setStartedAt(null);
+      setRemainingSeconds(EXAM_DURATION_SECONDS);
+      setElapsedSeconds(0);
+      setTabSwitchCount(0);
+      setAwaySeconds(0);
+      setPasteAttemptCount(0);
+      setAnswers(createEmptyAnswers());
+      setIsSubmitted(false);
+      setGradedResult(null);
+      setSavedToCloud(false);
+      setCloudError(null);
+      setViewedStatus(undefined);
+      setViewedTeacherScoreQ12(undefined);
+      setViewedTeacherComment(undefined);
+      setStudentName('');
+      setView('start');
       notify('Ви вийшли з акаунта.');
     } catch {
       notify('Помилка під час виходу з акаунта.');
@@ -733,6 +756,7 @@ export default function App() {
     awaySecondsRef.current = 0;
     pasteAttemptCountRef.current = 0;
     awayStartedAtRef.current = null;
+    submittingLockRef.current = false;
     setAnswers(freshAnswers);
     setIsSubmitted(false);
     setGradedResult(null);
@@ -773,6 +797,7 @@ export default function App() {
     awaySecondsRef.current = draft.awaySeconds || 0;
     pasteAttemptCountRef.current = restoredPasteCount;
     awayStartedAtRef.current = null;
+    submittingLockRef.current = false;
     setAnswers(draft.answers);
     setIsSubmitted(false);
     setGradedResult(null);
